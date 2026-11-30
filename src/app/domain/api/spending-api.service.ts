@@ -6,6 +6,7 @@ import { environment } from '../../../environments/environment';
 import { formatApiDate } from '../../shared/util/date.util';
 import {
   AccountsSummaryDto,
+  BalanceAnalyticsDto,
   CategoryAnalyticsDto,
   CategoryDto,
   CurrencyDto,
@@ -21,6 +22,7 @@ import {
 } from '../dto/api.dto';
 import {
   toAccountsSummary,
+  toBalanceAnalytics,
   toCategory,
   toCategoryAnalytics,
   toCurrency,
@@ -36,6 +38,7 @@ import {
 import {
   AccountType,
   AccountsSummary,
+  BalanceAnalytics,
   Category,
   CategoryAnalytics,
   Currency,
@@ -455,6 +458,15 @@ export class SpendingApiService {
     return this.http.post(this.url('v1/account/delete'), { id });
   }
 
+  /** Фиксирует суммы всех счетов на текущий момент. */
+  createBalanceSnapshot(): Observable<unknown> {
+    return this.http.post(this.url('v1/account/snapshot'), {});
+  }
+
+  deleteLastBalanceSnapshot(): Observable<unknown> {
+    return this.http.post(this.url('v1/account/snapshot/delete-last'), {});
+  }
+
   // ------------------------------------------------------------ справочники
 
   getCurrencies(): Observable<readonly Currency[]> {
@@ -554,6 +566,21 @@ export class SpendingApiService {
     return this.http
       .get<MonthlyAnalyticsDto>(this.url('v1/analytics/monthly'), { params })
       .pipe(map(toMonthlyAnalytics));
+  }
+
+  getBalanceAnalytics(
+    monthFrom: Date,
+    monthTo: Date,
+    targetCurrencyId: string,
+  ): Observable<BalanceAnalytics> {
+    const params = new HttpParams()
+      .set('monthFrom', formatApiDate(monthFrom))
+      .set('monthTo', formatApiDate(monthTo))
+      .set('targetCurrencyId', targetCurrencyId);
+
+    return this.http
+      .get<BalanceAnalyticsDto>(this.url('v1/analytics/balance'), { params })
+      .pipe(map(toBalanceAnalytics));
   }
 
   /** Теги передаются повторяющимся параметром: так их принимает привязка модели. */

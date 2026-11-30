@@ -229,6 +229,9 @@ export interface AccountListItem {
 export interface AccountsSummary {
   readonly totalAmount: number;
   readonly accounts: readonly AccountListItem[];
+
+  /** Момент последней фиксации, null - фиксаций нет. */
+  readonly lastSnapshotDate: Date | null;
 }
 
 export interface UserSettings {
@@ -328,6 +331,73 @@ export interface MonthlyAnalytics {
   readonly regular: MonthlyAnalyticsSummary;
   readonly oneTime: MonthlyAnalyticsSummary;
   readonly regularBreakdown: readonly MonthlyAnalyticsScheduleItem[];
+}
+
+/** Месяц разреза «Баланс». */
+export interface BalanceAnalyticsMonth {
+  readonly year: number;
+
+  /** Номер месяца от 1 до 12, как его отдаёт сервер. */
+  readonly month: number;
+
+  readonly incomeAmount: number;
+  readonly spendingAmount: number;
+
+  /** Доходы минус траты. */
+  readonly netAmount: number;
+}
+
+/** На сколько месяцев хватит денег при темпе линии. */
+export interface BalanceAnalyticsRunway {
+  /** Дробное число месяцев. */
+  readonly months: number;
+
+  /** Месяц, в котором деньги кончатся. */
+  readonly year: number;
+  readonly month: number;
+}
+
+export interface BalanceAnalytics {
+  /** Закрытые месяцы от старых к свежим. */
+  readonly months: readonly BalanceAnalyticsMonth[];
+  readonly averageIncome: number;
+  readonly averageSpending: number;
+  readonly averageNet: number;
+
+  /** Линия денег, null - фиксаций нет. */
+  readonly line: BalanceAnalyticsLine | null;
+
+  /** Деньги сейчас по линии, null - фиксаций нет. */
+  readonly currentBalance: number | null;
+
+  /** Изменение денег за месяц по линии вместе с незаписанным. */
+  readonly monthlyChange: number | null;
+
+  /** null, если темп не в минусе, денег не больше нуля или фиксаций нет. */
+  readonly runway: BalanceAnalyticsRunway | null;
+}
+
+/** Деньги на конец дня. */
+export interface BalanceAnalyticsLinePoint {
+  readonly date: Date;
+  readonly amount: number;
+}
+
+export interface BalanceAnalyticsSnapshot {
+  readonly date: Date;
+
+  /** Разница фиксации с расчётом по записанному, null у самой первой фиксации. */
+  readonly unrecordedAmount: number | null;
+}
+
+export interface BalanceAnalyticsLine {
+  /** По точке на день до сегодня. */
+  readonly points: readonly BalanceAnalyticsLinePoint[];
+
+  /** Точки раньше этого дня посчитаны назад от первой фиксации. */
+  readonly firstSnapshotDate: Date;
+
+  readonly snapshots: readonly BalanceAnalyticsSnapshot[];
 }
 
 /** Подписи и признаки типов счетов. */

@@ -1,12 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { TelegramService } from '../../core/telegram/telegram.service';
 import { SheetService } from '../../core/ui/sheet.service';
+import { ToastService } from '../../core/ui/toast.service';
 import { SpendingApiService } from '../../domain/api/spending-api.service';
 import { AccountListItem, AccountsSummary } from '../../domain/models/models';
 import { CurrenciesStore } from '../../domain/stores/currencies.store';
 import { UserSettingsStore } from '../../domain/stores/user-settings.store';
+import { confirmAction } from '../../shared/ui/confirm.dialog';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { formatMomentLabel } from '../../shared/util/date.util';
 import { ACCOUNT_TYPE_ICONS, IconComponent, IconName } from '../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
@@ -26,9 +30,18 @@ export class AccountsPage {
   private readonly sheets = inject(SheetService);
   private readonly settings = inject(UserSettingsStore);
   private readonly currencies = inject(CurrenciesStore);
+  private readonly telegram = inject(TelegramService);
+  private readonly toast = inject(ToastService);
 
   protected readonly status = signal<Status>('loading');
   protected readonly summary = signal<AccountsSummary | null>(null);
+  protected readonly isSnapshotBusy = signal(false);
+
+  protected readonly snapshotStatus = computed(() => {
+    const date = this.summary()?.lastSnapshotDate;
+
+    return date ? `Зафиксировано ${formatMomentLabel(date)}` : 'Суммы ещё не зафиксированы';
+  });
 
   /** Отсекает ответ на устаревший запрос: валюту сводки можно сменить дважды подряд. */
   private generation = 0;
@@ -101,6 +114,52 @@ export class AccountsPage {
     // именно этот запрос, иначе кнопка не делает ничего.
     this.status.set('loading');
     this.settings.reload();
+  }
+
+  protected takeSnapshot(): void {
+    // Без zone.js [disabled] применяется только при следующей перерисовке, поэтому
+    // повторное нажатие отсекается здесь.
+    if (this.isSnapshotBusy()) {
+      return;
+    }
+
+    this.isSnapshotBusy.set(true);
+    this.api.createBalanceSnapshot().subscribe({
+      next: () => {
+        this.isSnapshotBusy.set(false);
+        this.telegram.notify('success');
+        this.toast.success('Суммы зафиксированы');
+        this.retry();
+      },
+      error: () => this.isSnapshotBusy.set(false),
+    });
+  }
+
+  protected async deleteSnapshot(date: Date): Promise<void> {
+    if (this.isSnapshotBusy()) {
+      return;
+    }
+
+    const confirmed = await confirmAction(this.sheets, this.telegram, {
+      title: 'Удалить фиксацию?',
+      message: `Фиксация ${formatMomentLabel(date)} пропадёт из линии денег в аналитике.`,
+      confirmLabel: 'Удалить',
+      destructive: true,
+    });
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.isSnapshotBusy.set(true);
+    this.api.deleteLastBalanceSnapshot().subscribe({
+      next: () => {
+        this.isSnapshotBusy.set(false);
+        this.telegram.notify('success');
+        this.retry();
+      },
+      error: () => this.isSnapshotBusy.set(false),
+    });
   }
 
   private openSheet(data: AccountEditData): void {

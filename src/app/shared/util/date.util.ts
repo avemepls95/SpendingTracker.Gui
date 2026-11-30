@@ -112,7 +112,7 @@ function pad(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-const MONTHS_GENITIVE = [
+export const MONTHS_GENITIVE = [
   'января',
   'февраля',
   'марта',
@@ -184,4 +184,30 @@ export function formatDateTimeLabel(value: string | null | undefined): string {
 export function formatShortDate(date: Date): string {
   const year = String(date.getFullYear()).slice(-2);
   return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${year}`;
+}
+
+/** Подпись момента: «сегодня в 14:30», «12 ноября в 14:30», год только не текущий. */
+export function formatMomentLabel(date: Date, today = new Date()): string {
+  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  if (isSameDay(date, today)) {
+    return `сегодня в ${time}`;
+  }
+
+  const year = date.getFullYear() !== today.getFullYear() ? ` ${date.getFullYear()}` : '';
+
+  return `${date.getDate()} ${MONTHS_GENITIVE[date.getMonth()]}${year} в ${time}`;
+}
+
+export const MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+
+/** Подпись месяца с годом: «янв 2026». */
+export function formatShortMonthYear(date: Date): string {
+  return `${MONTHS_SHORT[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+/** Подпись дня: «12 ноября», год только не текущий. */
+export function formatDayMonthLabel(date: Date, today = new Date()): string {
+  const year = date.getFullYear() !== today.getFullYear() ? ` ${date.getFullYear()}` : '';
+
+  return `${date.getDate()} ${MONTHS_GENITIVE[date.getMonth()]}${year}`;
 }

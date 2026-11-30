@@ -31,6 +31,14 @@ export function formatAmount(amount: number, forceFraction = false): string {
   return formatter.format(round2(amount)).replace(/\u202f/g, '\u00a0');
 }
 
+/** Сумма со знаком: «+1 200» у положительной, «-1 200» у отрицательной. */
+export function formatSignedAmount(amount: number): string {
+  // У отрицательной суммы меньше копейки round2 даёт -0, а Intl печатает его со знаком.
+  const value = round2(amount) || 0;
+
+  return `${value > 0 ? '+' : ''}${formatAmount(value)}`;
+}
+
 /** Разбирает введённую сумму: принимает и запятую, и точку. */
 export function parseAmount(value: string): number | null {
   const normalized = value.replace(/\s|\u00a0/g, '').replace(',', '.');

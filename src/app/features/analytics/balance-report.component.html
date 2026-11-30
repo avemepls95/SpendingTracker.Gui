@@ -1,0 +1,166 @@
+<div class="ranges" role="group" aria-label="Глубина отчёта">
+  @for (item of ranges; track item.id) {
+    <button
+      type="button"
+      class="chip"
+      [class.chip--selected]="range() === item.id"
+      [attr.aria-pressed]="range() === item.id"
+      (click)="selectRange(item.id)"
+    >
+      {{ item.label }}
+    </button>
+  }
+</div>
+
+@switch (status()) {
+  @case ('loading') {
+    <div class="content" aria-busy="true">
+      <div class="summary-skeleton">
+        <span class="skeleton summary-skeleton__label"></span>
+        <span class="skeleton summary-skeleton__amount"></span>
+      </div>
+      <div class="chart-skeleton">
+        @for (column of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; track column) {
+          <span
+            class="skeleton chart-skeleton__column"
+            [style.height.%]="20 + ((column * 37) % 50)"
+          ></span>
+        }
+      </div>
+    </div>
+  }
+
+  @case ('error') {
+    <app-empty-state
+      icon="alert-circle"
+      title="Не удалось построить отчёт"
+      hint="Проверьте связь и попробуйте ещё раз."
+    >
+      <button type="button" class="btn btn--primary" (click)="retry()">Повторить</button>
+    </app-empty-state>
+  }
+
+  @default {
+    @if (isEmpty()) {
+      <app-empty-state
+        icon="chart"
+        title="Закрытых месяцев пока нет"
+        hint="В отчёт входят только закрытые месяцы. Сколько денег сейчас, видно сразу после фиксации сумм на счетах."
+      >
+        <a class="btn btn--secondary" routerLink="/accounts">Открыть счета</a>
+      </app-empty-state>
+    } @else if (analytics(); as data) {
+      <div class="content">
+        <section class="summary-card">
+          @if (hasColumns()) {
+            <p class="summary__label">В среднем за месяц</p>
+            <p
+              class="summary__net"
+              [class.summary__net--plus]="averageNet() > 0"
+              [class.summary__net--minus]="averageNet() < 0"
+            >
+              {{ averageNetText() }}&nbsp;{{ currencyCode() }}
+            </p>
+            <p class="summary__flows">
+              <span>доходы {{ averageIncome() | money }}</span>
+              <span>расходы {{ averageSpending() | money }}</span>
+            </p>
+          }
+
+          @if (currentBalance() !== null) {
+            <div class="summary__balance" [class.summary__balance--first]="!hasColumns()">
+              <p>
+                Сейчас примерно
+                <span class="summary__balance-amount">
+                  {{ currentBalance() | money }}&nbsp;{{ currencyCode() }}
+                </span>
+              </p>
+              @if (paceText(); as text) {
+                <p class="summary__runway">{{ text }}</p>
+              }
+            </div>
+          }
+        </section>
+
+        @if (hasColumns()) {
+          <section class="chart-card">
+            <div class="chart-frame" [style.--average-top.%]="averageTop()">
+              <div class="chart-scroll">
+                <div class="chart" [style.--zero-top.%]="zeroTop()">
+                  <span class="chart__zero" aria-hidden="true"></span>
+                  <span class="chart__average" aria-hidden="true"></span>
+
+                  @for (column of columns(); track column.key) {
+                    <button
+                      type="button"
+                      class="chart__column"
+                      [attr.aria-label]="columnLabel(column)"
+                      (click)="openMonth(column)"
+                    >
+                      <span
+                        class="chart__bar"
+                        [class.chart__bar--plus]="column.netAmount > 0"
+                        [class.chart__bar--minus]="column.netAmount < 0"
+                        [style.top.%]="column.top"
+                        [style.height.%]="column.height"
+                      ></span>
+                    </button>
+                  }
+                </div>
+
+                <div class="axis">
+                  @for (column of columns(); track column.key) {
+                    <div class="axis__item">
+                      <span class="axis__month">{{ column.label }}</span>
+                      @if (column.yearLabel; as year) {
+                        <span class="axis__year">{{ year }}</span>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <div class="chart-frame__overlay" aria-hidden="true">
+                <span
+                  class="chart-frame__average-label"
+                  [class.chart-frame__average-label--below]="isAverageLabelBelow()"
+                >
+                  среднее {{ averageNetText() }}
+                </span>
+              </div>
+            </div>
+
+            <div class="legend">
+              <span class="legend__item">
+                <i class="legend__mark legend__mark--plus"></i>
+                В плюс
+              </span>
+              <span class="legend__item">
+                <i class="legend__mark legend__mark--minus"></i>
+                В минус
+              </span>
+              <span class="legend__count">{{ columns().length }} мес.</span>
+            </div>
+          </section>
+        }
+
+        <section class="chart-card">
+          @if (data.line; as line) {
+            <app-balance-line
+              [line]="line"
+              [runway]="data.runway"
+              [monthlyChange]="data.monthlyChange"
+              [currencyCode]="currencyCode()"
+            />
+          } @else {
+            <p class="line-hint">
+              Зафиксируйте суммы на экране счетов, чтобы видеть, сколько денег сейчас и на
+              сколько их хватит.
+            </p>
+            <a class="btn btn--secondary" routerLink="/accounts">Открыть счета</a>
+          }
+        </section>
+      </div>
+    }
+  }
+}

@@ -1,6 +1,8 @@
 import {
   AccountListItemDto,
   AccountsSummaryDto,
+  BalanceAnalyticsDto,
+  BalanceAnalyticsLineDto,
   CategoryAnalyticsDto,
   CategoryAnalyticsItemDto,
   CategoryDto,
@@ -28,6 +30,8 @@ import {
   AccountListItem,
   AccountType,
   AccountsSummary,
+  BalanceAnalytics,
+  BalanceAnalyticsLine,
   Category,
   CategoryAnalytics,
   CategoryAnalyticsItem,
@@ -58,6 +62,7 @@ import {
   TagAnalyticsItem,
   TagGroupInfo,
 } from '../models/models';
+import { parseCalendarDate } from '../../shared/util/date.util';
 
 export function toCurrency(dto: CurrencyDto): Currency {
   return {
@@ -253,6 +258,7 @@ export function toAccountsSummary(dto: AccountsSummaryDto): AccountsSummary {
   return {
     totalAmount: dto.totalAmount,
     accounts: (dto.accounts ?? []).map(toAccountListItem),
+    lastSnapshotDate: dto.lastSnapshotDate ? new Date(dto.lastSnapshotDate) : null,
   };
 }
 
@@ -296,6 +302,47 @@ export function toMonthlyAnalytics(dto: MonthlyAnalyticsDto): MonthlyAnalytics {
     regular: toMonthlyAnalyticsSummary(dto.regular),
     oneTime: toMonthlyAnalyticsSummary(dto.oneTime),
     regularBreakdown: (dto.regularBreakdown ?? []).map(toMonthlyAnalyticsScheduleItem),
+  };
+}
+
+export function toBalanceAnalytics(dto: BalanceAnalyticsDto): BalanceAnalytics {
+  return {
+    months: (dto.months ?? []).map((month) => ({
+      year: month.year,
+      month: month.month,
+      incomeAmount: month.incomeAmount,
+      spendingAmount: month.spendingAmount,
+      netAmount: month.netAmount,
+    })),
+    averageIncome: dto.averageIncome,
+    averageSpending: dto.averageSpending,
+    averageNet: dto.averageNet,
+    line: dto.line ? toBalanceAnalyticsLine(dto.line) : null,
+    currentBalance: dto.currentBalance ?? null,
+    monthlyChange: dto.monthlyChange ?? null,
+    runway: dto.runway
+      ? { months: dto.runway.months, year: dto.runway.year, month: dto.runway.month }
+      : null,
+  };
+}
+
+/** Дни линии приходят календарными строками и разбираются без сдвига по поясу браузера. */
+function toBalanceAnalyticsLine(dto: BalanceAnalyticsLineDto): BalanceAnalyticsLine | null {
+  const firstSnapshotDate = parseCalendarDate(dto.firstSnapshotDate);
+  if (!firstSnapshotDate) {
+    return null;
+  }
+
+  return {
+    points: (dto.points ?? []).flatMap((point) => {
+      const date = parseCalendarDate(point.date);
+      return date ? [{ date, amount: point.amount }] : [];
+    }),
+    firstSnapshotDate,
+    snapshots: (dto.snapshots ?? []).flatMap((snapshot) => {
+      const date = parseCalendarDate(snapshot.date);
+      return date ? [{ date, unrecordedAmount: snapshot.unrecordedAmount ?? null }] : [];
+    }),
   };
 }
 

@@ -38,14 +38,15 @@ import {
   startOfDay,
 } from '../../shared/util/date.util';
 import { MIN_VISIBLE_AMOUNT } from './analytics.constants';
+import { BalanceReportComponent } from './balance-report.component';
 import { MonthlyReportComponent } from './monthly-report.component';
 import { ReportSpendingsData, ReportSpendingsSheet } from './report-spendings.sheet';
 
 type Status = 'loading' | 'ready' | 'error' | 'no-currency';
 export type PeriodPreset = 'month' | 'prevMonth' | 'quarter' | 'year' | 'custom';
 
-/** Разрез отчёта: дерево категорий, плоский список тегов или ряд месяцев. */
-export type AnalyticsView = 'categories' | 'tags' | 'months';
+/** Разрез отчёта: дерево категорий, плоский список тегов, ряд месяцев или баланс. */
+export type AnalyticsView = 'categories' | 'tags' | 'months' | 'balance';
 
 interface Period {
   readonly from: Date;
@@ -107,6 +108,7 @@ const DATE_INPUT_DEBOUNCE_MS = 400;
     MoneyPipe,
     RouterLink,
     MonthlyReportComponent,
+    BalanceReportComponent,
   ],
   templateUrl: './analytics.page.html',
   styleUrl: './analytics.page.scss',
@@ -303,10 +305,10 @@ export class AnalyticsPage implements OnDestroy {
         return;
       }
 
-      // Помесячный разрез ходит за данными сам: у него свой период и свой
-      // запрос. Странице остаётся только проверка валюты сводки, общая для
+      // Помесячный разрез и баланс ходят за данными сами: у них свой период и
+      // свой запрос. Странице остаётся только проверка валюты сводки, общая для
       // всех разрезов.
-      if (view === 'months') {
+      if (view === 'months' || view === 'balance') {
         this.status.set('ready');
         return;
       }

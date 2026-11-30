@@ -63,6 +63,30 @@
           </p>
         </section>
 
+        <section class="snapshot" aria-label="Фиксация сумм">
+          <p class="snapshot__status">{{ snapshotStatus() }}</p>
+          <div class="snapshot__actions">
+            <button
+              type="button"
+              class="btn btn--primary"
+              [disabled]="isSnapshotBusy()"
+              (click)="takeSnapshot()"
+            >
+              Зафиксировать
+            </button>
+            @if (data.lastSnapshotDate) {
+              <button
+                type="button"
+                class="btn btn--secondary"
+                [disabled]="isSnapshotBusy()"
+                (click)="deleteSnapshot(data.lastSnapshotDate)"
+              >
+                Удалить фиксацию
+              </button>
+            }
+          </div>
+        </section>
+
         <div class="panel">
           @for (account of data.accounts; track account.id) {
             <button type="button" class="panel__row account" (click)="edit(account)">

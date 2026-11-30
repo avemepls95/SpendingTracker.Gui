@@ -1,6 +1,6 @@
 <app-page-header title="Аналитика" />
 
-@if (view() !== 'months') {
+@if (view() === 'categories' || view() === 'tags') {
   <div class="periods" role="group" aria-label="Период отчёта">
     @for (item of presets; track item.id) {
       <button
@@ -80,38 +80,53 @@
     <app-icon name="chart" />
     По месяцам
   </button>
-</div>
-
-<div class="filter">
-  @for (tag of selectedTags(); track tag.id) {
-    <span class="chip chip--selected filter__chip">
-      {{ tag.title }}
-      <button
-        type="button"
-        class="filter__remove"
-        [attr.aria-label]="'Убрать из фильтра тег ' + tag.title"
-        (click)="removeTagFilter(tag)"
-      >
-        <app-icon name="close" />
-      </button>
-    </span>
-  }
-
-  <button type="button" class="chip filter__add" (click)="addTagFilter()">
-    <app-icon name="plus" />
-    Тег
+  <button
+    type="button"
+    class="chip"
+    [class.chip--selected]="view() === 'balance'"
+    [attr.aria-pressed]="view() === 'balance'"
+    (click)="selectView('balance')"
+  >
+    <app-icon name="money-bag" />
+    Баланс
   </button>
 </div>
 
-<!-- Помесячный разрез рисует себя сам: у него свой период и свой запрос.
-     Валюта сводки - общая предпосылка, поэтому без неё показывается тот же
-     экран, что и остальным разрезам. -->
+<!-- Баланс складывает доходы и траты, а теги есть только у трат. -->
+@if (view() !== 'balance') {
+  <div class="filter">
+    @for (tag of selectedTags(); track tag.id) {
+      <span class="chip chip--selected filter__chip">
+        {{ tag.title }}
+        <button
+          type="button"
+          class="filter__remove"
+          [attr.aria-label]="'Убрать из фильтра тег ' + tag.title"
+          (click)="removeTagFilter(tag)"
+        >
+          <app-icon name="close" />
+        </button>
+      </span>
+    }
+
+    <button type="button" class="chip filter__add" (click)="addTagFilter()">
+      <app-icon name="plus" />
+      Тег
+    </button>
+  </div>
+}
+
+<!-- Помесячный разрез и баланс рисуют себя сами: у них свой период и свой
+     запрос. Валюта сводки - общая предпосылка, поэтому без неё показывается тот
+     же экран, что и остальным разрезам. -->
 @if (view() === 'months' && viewCurrencyId()) {
   <app-monthly-report
     [currencyId]="viewCurrencyId()"
     [currencyCode]="currencyCode()"
     [tagIds]="filterTagIds()"
   />
+} @else if (view() === 'balance' && viewCurrencyId()) {
+  <app-balance-report [currencyId]="viewCurrencyId()" [currencyCode]="currencyCode()" />
 } @else {
   @switch (status()) {
     @case ('loading') {

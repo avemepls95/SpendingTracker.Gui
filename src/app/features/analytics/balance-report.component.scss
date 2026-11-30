@@ -1,0 +1,307 @@
+// Ряд пресетов держит ту же колонку, что и отчёт: он ограничен --content-max
+// и центрирован.
+.ranges {
+  display: flex;
+  gap: var(--sp-2);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 0 var(--sp-4) var(--sp-3);
+
+  .chip {
+    flex: none;
+  }
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 0 var(--sp-4) var(--sp-6);
+}
+
+.summary-card,
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+}
+
+// ------------------------------------------------------------ сводка
+
+.summary-card {
+  gap: var(--sp-1);
+}
+
+.summary__label {
+  font-size: var(--fs-sm);
+  color: var(--c-text-2);
+}
+
+.summary__net {
+  font-size: var(--fs-display);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-tight);
+  overflow-wrap: anywhere;
+}
+
+.summary__net--plus {
+  color: var(--c-success);
+}
+
+.summary__net--minus {
+  color: var(--c-danger);
+}
+
+.summary__flows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  font-size: var(--fs-sm);
+  color: var(--c-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.summary__balance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin-top: var(--sp-2);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--c-border);
+  font-size: var(--fs-sm);
+}
+
+// Без закрытых месяцев средних нет, и разделитель над суммой не нужен.
+.summary__balance--first {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.summary__balance-amount {
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.summary__runway {
+  color: var(--c-text-2);
+  line-height: var(--lh-normal);
+}
+
+.line-hint {
+  font-size: var(--fs-sm);
+  color: var(--c-text-2);
+  line-height: var(--lh-normal);
+}
+
+// ------------------------------------------------------------ диаграмма
+
+// Ряд из 24 месяцев на узком экране не помещается, и прокрутка живёт внутри
+// карточки. Шаг колонок общий для столбцов и оси, чтобы подписи стояли под
+// своими столбцами.
+.chart-scroll {
+  --column-basis: 20px;
+  --column-gap: var(--sp-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+// Подпись среднего лежит поверх прокрутки и остаётся у правого края видимой
+// части, линия уезжает вместе со столбцами.
+.chart-frame {
+  position: relative;
+}
+
+.chart-frame__overlay {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: var(--chart-height);
+  pointer-events: none;
+}
+
+// Подпись лежит поверх столбцов, поэтому у неё фон карточки.
+.chart-frame__average-label {
+  position: absolute;
+  top: calc(var(--average-top, 0%) - var(--average-label-height));
+  right: 0;
+  height: var(--average-label-height);
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  font-size: var(--fs-xs);
+  line-height: var(--average-label-height);
+  color: var(--c-text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chart-frame__average-label--below {
+  top: var(--average-top, 0%);
+}
+
+// Ширина по содержимому растягивает .chart на длинном ряду, чтобы нулевая
+// линия и линия среднего доходили до последнего столбца.
+.chart {
+  position: relative;
+  display: flex;
+  gap: var(--column-gap);
+  width: max-content;
+  height: var(--chart-height);
+  min-width: 100%;
+}
+
+.chart__zero,
+.chart__average {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+
+.chart__zero {
+  top: var(--zero-top, 100%);
+  border-top: 1px solid var(--c-border-strong);
+}
+
+// Линия среднего идёт поверх столбцов, чтобы читаться по всей ширине ряда.
+.chart__average {
+  z-index: 1;
+  top: var(--average-top, 0%);
+  border-top: 1px dashed var(--c-text-3);
+  pointer-events: none;
+}
+
+// Столбец ведёт к разбору месяца, цель нажатия во всю высоту диаграммы.
+.chart__column {
+  position: relative;
+  flex: 1 0 var(--column-basis);
+  height: 100%;
+
+  &:active .chart__bar {
+    opacity: 0.6;
+  }
+}
+
+.chart__bar {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+
+.chart__bar--plus {
+  background: var(--c-success);
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+}
+
+.chart__bar--minus {
+  background: var(--c-danger);
+  border-radius: 0 0 var(--r-sm) var(--r-sm);
+}
+
+.axis {
+  display: flex;
+  gap: var(--column-gap);
+  min-width: 100%;
+  margin-top: var(--sp-1);
+}
+
+// Шрифт мельче --fs-xs: при 12px соседние «июн» и «июл» над столбцами по 20px
+// сливаются в одно слово.
+.axis__item {
+  display: flex;
+  flex: 1 0 var(--column-basis);
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  font-size: 0.6875rem;
+  color: var(--c-text-3);
+  line-height: var(--lh-tight);
+}
+
+.axis__year {
+  font-size: 0.625rem;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  font-size: var(--fs-xs);
+  color: var(--c-text-2);
+}
+
+.legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.legend__mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.legend__mark--plus {
+  background: var(--c-success);
+}
+
+.legend__mark--minus {
+  background: var(--c-danger);
+}
+
+.legend__count {
+  margin-left: auto;
+  color: var(--c-text-3);
+}
+
+// ------------------------------------------------------------ загрузка
+
+.summary-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+}
+
+.summary-skeleton__label {
+  width: 40%;
+  height: 14px;
+}
+
+.summary-skeleton__amount {
+  width: 60%;
+  height: 28px;
+}
+
+.chart-skeleton {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-1);
+  height: var(--chart-height);
+  padding: var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+}
+
+.chart-skeleton__column {
+  flex: 1;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+}

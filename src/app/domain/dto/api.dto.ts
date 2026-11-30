@@ -139,6 +139,9 @@ export interface AccountListItemDto {
 export interface AccountsSummaryDto {
   readonly totalAmount: number;
   readonly accounts: readonly AccountListItemDto[] | null;
+
+  /** Момент последней фиксации в ISO; без фиксаций поля нет. */
+  readonly lastSnapshotDate?: string | null;
 }
 
 export interface UserSettingsDto {
@@ -225,4 +228,46 @@ export interface MonthlyAnalyticsDto {
   readonly regular?: MonthlyAnalyticsSummaryDto | null;
   readonly oneTime?: MonthlyAnalyticsSummaryDto | null;
   readonly regularBreakdown?: readonly MonthlyAnalyticsScheduleItemDto[] | null;
+}
+
+export interface BalanceAnalyticsMonthDto {
+  readonly year: number;
+  readonly month: number;
+  readonly incomeAmount: number;
+  readonly spendingAmount: number;
+  readonly netAmount: number;
+}
+
+export interface BalanceAnalyticsRunwayDto {
+  readonly months: number;
+  readonly year: number;
+  readonly month: number;
+}
+
+/** Дата приходит строкой dd.MM.yyyy. */
+export interface BalanceAnalyticsLinePointDto {
+  readonly date: string;
+  readonly amount: number;
+}
+
+export interface BalanceAnalyticsSnapshotDto {
+  readonly date: string;
+  readonly unrecordedAmount?: number | null;
+}
+
+export interface BalanceAnalyticsLineDto {
+  readonly points?: readonly BalanceAnalyticsLinePointDto[] | null;
+  readonly firstSnapshotDate: string;
+  readonly snapshots?: readonly BalanceAnalyticsSnapshotDto[] | null;
+}
+
+export interface BalanceAnalyticsDto {
+  readonly months?: readonly BalanceAnalyticsMonthDto[] | null;
+  readonly averageIncome: number;
+  readonly averageSpending: number;
+  readonly averageNet: number;
+  readonly line?: BalanceAnalyticsLineDto | null;
+  readonly currentBalance?: number | null;
+  readonly monthlyChange?: number | null;
+  readonly runway?: BalanceAnalyticsRunwayDto | null;
 }

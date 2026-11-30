@@ -1,0 +1,82 @@
+<p class="line__title">Сколько денег</p>
+
+<div class="line" [style.--zero-top.%]="zeroTop()">
+  <svg
+    class="line__svg"
+    [attr.viewBox]="viewBox"
+    preserveAspectRatio="none"
+    role="img"
+    [attr.aria-label]="ariaLabel()"
+  >
+    @if (estimatePath(); as path) {
+      <path class="line__path line__path--estimate" [attr.d]="path" />
+    }
+    @if (recordedPath(); as path) {
+      <path class="line__path" [attr.d]="path" />
+    }
+    @if (forecastPath(); as path) {
+      <path class="line__path line__path--forecast" [attr.d]="path" />
+    }
+  </svg>
+
+  <span class="line__zero" aria-hidden="true"></span>
+
+  @for (marker of snapshotMarkers(); track marker.key) {
+    <span
+      class="line__dot line__dot--snapshot"
+      aria-hidden="true"
+      [style.left.%]="marker.left"
+      [style.top.%]="marker.top"
+    ></span>
+  }
+  @if (todayMarker(); as marker) {
+    <span
+      class="line__dot line__dot--today"
+      aria-hidden="true"
+      [style.left.%]="marker.left"
+      [style.top.%]="marker.top"
+    ></span>
+  }
+  @if (zeroMarker(); as marker) {
+    <span
+      class="line__dot line__dot--zero"
+      aria-hidden="true"
+      [style.left.%]="marker.left"
+      [style.top.%]="marker.top"
+    ></span>
+  }
+</div>
+
+<div class="line__axis" aria-hidden="true">
+  <span>{{ startLabel() }}</span>
+  <span>{{ endLabel() }}</span>
+</div>
+
+<div class="legend">
+  <span class="legend__item">
+    <i class="legend__line"></i>
+    По записям
+  </span>
+  @if (hasEstimate()) {
+    <span class="legend__item">
+      <i class="legend__line legend__line--estimate"></i>
+      До первой фиксации
+    </span>
+  }
+  @if (hasForecast()) {
+    <span class="legend__item">
+      <i class="legend__line legend__line--forecast"></i>
+      Прогноз
+    </span>
+  }
+  @if (snapshotMarkers().length > 0) {
+    <span class="legend__item">
+      <i class="legend__dot"></i>
+      Фиксация
+    </span>
+  }
+</div>
+
+@if (lastSnapshotText(); as text) {
+  <p class="line__note">{{ text }}</p>
+}
