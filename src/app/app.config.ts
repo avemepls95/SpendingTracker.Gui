@@ -1,3 +1,4 @@
+import { OVERLAY_DEFAULT_CONFIG } from '@angular/cdk/overlay';
 import { registerLocaleData } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import localeRu from '@angular/common/locales/ru';
@@ -34,6 +35,11 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
 
     { provide: LOCALE_ID, useValue: 'ru' },
+
+    // Наложения CDK рисуются в обычном контейнере с z-index, чтобы уведомления
+    // оставались поверх открытого листа. Верхний слой браузера, куда CDK
+    // по умолчанию выносит наложения через popover, перекрывает любой z-index.
+    { provide: OVERLAY_DEFAULT_CONFIG, useValue: { usePopover: false } },
 
     provideAppInitializer(() => {
       inject(TelegramService).initialize();
