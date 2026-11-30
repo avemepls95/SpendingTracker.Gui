@@ -313,41 +313,58 @@
   font-weight: var(--fw-semibold);
 }
 
-.bars {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
-
-.bar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-}
-
-.bar__head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-2);
+.breakdown {
+  width: 100%;
+  border-collapse: collapse;
   font-size: var(--fs-sm);
 }
 
-.bar__title {
-  flex: 1;
-  min-width: 0;
+.breakdown th,
+.breakdown td {
+  padding: 0 0 0 var(--sp-3);
+  text-align: right;
+  white-space: nowrap;
 }
 
-// Строка без расписания собрана по тегу, а не по конкретной подписке:
-// курсив отличает её от названий расписаний.
-.bar__title--tagged {
+.breakdown thead th {
+  padding-bottom: var(--sp-1);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-regular);
+  color: var(--c-text-3);
+}
+
+.breakdown th:first-child,
+.breakdown td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.breakdown tbody tr:first-child > * {
+  padding-top: var(--sp-3);
+}
+
+// Столбец названий забирает всё свободное место и обрезает длинное название,
+// столбцы с суммами занимают ширину своих чисел.
+.breakdown__name {
+  width: 100%;
+  max-width: 0;
+  font-weight: var(--fw-regular);
+}
+
+// Курсив отличает подставленное название от названий категорий.
+.breakdown__name--untitled {
   color: var(--c-text-2);
   font-style: italic;
 }
 
-.bar__amount {
-  flex: none;
-  font-weight: var(--fw-semibold);
-  font-variant-numeric: tabular-nums;
+.breakdown__last {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-regular);
+  color: var(--c-text-2);
+}
+
+.breakdown__bar {
+  padding-top: var(--sp-1);
 }
 
 .bar__track {

@@ -24,7 +24,6 @@ import {
   TagPickerResult,
   TagPickerSheet,
 } from '../../shared/ui/tag-picker.sheet';
-import { MIN_VISIBLE_AMOUNT } from './analytics.constants';
 import { MonthDetailsData, MonthDetailsSheet } from './month-details.sheet';
 
 type Status = 'loading' | 'ready' | 'error';
@@ -81,9 +80,14 @@ export interface BreakdownRow {
   readonly key: string;
   readonly title: string;
 
-  /** Строка собирает регулярное без расписания - подписывается иначе. */
-  readonly isTagged: boolean;
-  readonly amount: number;
+  /** Название подставлено, потому что категории нет или она удалена. */
+  readonly isUntitled: boolean;
+
+  /** Среднее в месяц и сумма за последний месяц ряда, в целых. */
+  readonly averageAmount: number;
+  readonly lastMonthAmount: number;
+
+  /** Длина полосы, в процентах от самого крупного среднего. */
   readonly width: number;
 }
 
@@ -276,20 +280,28 @@ export class MonthlyReportComponent {
       return [];
     }
 
-    const visible = data.regularBreakdown.filter(
-      (item) => item.averageAmount >= MIN_VISIBLE_AMOUNT,
-    );
+    // Суммы показываются в целых, поэтому видны только строки, у которых среднее
+    // округляется хотя бы до единицы.
+    const visible = data.regularBreakdown.filter((item) => Math.round(item.averageAmount) >= 1);
     const scale = visible.reduce((max, item) => Math.max(max, item.averageAmount), 0);
 
-    return visible.map((item, index) => ({
-      key: item.scheduleId ?? `tagged-${index}`,
+    return visible.map((item) => ({
+      key: item.categoryId ?? 'uncategorized',
       title:
-        item.description ??
-        (item.scheduleId ? 'Удалённое расписание' : 'Помечено тегом, без расписания'),
-      isTagged: item.scheduleId === null,
-      amount: item.averageAmount,
+        item.categoryTitle ?? (item.categoryId ? 'Удалённая категория' : 'Без категории'),
+      isUntitled: item.categoryTitle === null,
+      averageAmount: Math.round(item.averageAmount),
+      lastMonthAmount: Math.round(item.lastMonthAmount),
       width: scale > 0 ? Math.max(2, Math.round((item.averageAmount / scale) * 100)) : 0,
     }));
+  });
+
+  /** Заголовок столбца с суммами за последний месяц ряда. */
+  protected readonly lastMonthLabel = computed(() => {
+    const months = this.analytics()?.months ?? [];
+    const last = months[months.length - 1];
+
+    return last ? (MONTH_FULL_LABELS[last.month - 1] ?? String(last.month)) : '';
   });
 
   protected readonly isEmpty = computed(

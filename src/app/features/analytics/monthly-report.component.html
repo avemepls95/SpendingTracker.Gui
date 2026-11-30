@@ -191,26 +191,37 @@
           <section class="breakdown-card">
             <h2 class="breakdown__title">Из чего складывается регулярное</h2>
 
-            <ul class="bars">
+            <table class="breakdown">
+              <thead>
+                <tr>
+                  <th scope="col">Категория</th>
+                  <th scope="col">В среднем</th>
+                  <th scope="col">{{ lastMonthLabel() }}</th>
+                </tr>
+              </thead>
               @for (row of breakdownRows(); track row.key) {
-                <li class="bar">
-                  <span class="bar__head">
-                    <span class="bar__title truncate" [class.bar__title--tagged]="row.isTagged">
+                <tbody>
+                  <tr>
+                    <th
+                      scope="row"
+                      class="breakdown__name truncate"
+                      [class.breakdown__name--untitled]="row.isUntitled"
+                    >
                       {{ row.title }}
-                    </span>
-                    <span class="bar__amount amount">{{ row.amount | money }}</span>
-                  </span>
-                  <span class="bar__track">
-                    <span class="bar__fill" [style.width.%]="row.width"></span>
-                  </span>
-                </li>
+                    </th>
+                    <td class="breakdown__average amount">{{ row.averageAmount | money }}</td>
+                    <td class="breakdown__last amount">{{ row.lastMonthAmount | money }}</td>
+                  </tr>
+                  <tr aria-hidden="true">
+                    <td class="breakdown__bar" colspan="3">
+                      <span class="bar__track">
+                        <span class="bar__fill" [style.width.%]="row.width"></span>
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
               }
-            </ul>
-
-            <p class="hint">
-              Суммы показывают вклад в среднемесячные расходы. Расписание, которое
-              действовало часть периода, даёт вклад меньше своего платежа.
-            </p>
+            </table>
           </section>
         }
       </div>

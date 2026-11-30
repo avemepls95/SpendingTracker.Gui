@@ -216,10 +216,11 @@ export interface MonthlyAnalyticsSummaryDto {
   readonly max?: MonthlyAnalyticsExtremumDto | null;
 }
 
-export interface MonthlyAnalyticsScheduleItemDto {
-  readonly scheduleId?: string | null;
-  readonly description?: string | null;
+export interface MonthlyAnalyticsCategoryItemDto {
+  readonly categoryId?: string | null;
+  readonly categoryTitle?: string | null;
   readonly averageAmount: number;
+  readonly lastMonthAmount: number;
 }
 
 export interface MonthlyAnalyticsDto {
@@ -227,7 +228,7 @@ export interface MonthlyAnalyticsDto {
   readonly total?: MonthlyAnalyticsSummaryDto | null;
   readonly regular?: MonthlyAnalyticsSummaryDto | null;
   readonly oneTime?: MonthlyAnalyticsSummaryDto | null;
-  readonly regularBreakdown?: readonly MonthlyAnalyticsScheduleItemDto[] | null;
+  readonly regularBreakdown?: readonly MonthlyAnalyticsCategoryItemDto[] | null;
 }
 
 export interface BalanceAnalyticsMonthDto {

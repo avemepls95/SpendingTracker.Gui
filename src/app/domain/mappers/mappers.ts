@@ -10,10 +10,10 @@ import {
   MarkupDto,
   MarkupOperationResultDto,
   MarkupsPageDto,
+  MonthlyAnalyticsCategoryItemDto,
   MonthlyAnalyticsDto,
   MonthlyAnalyticsExtremumDto,
   MonthlyAnalyticsMonthDto,
-  MonthlyAnalyticsScheduleItemDto,
   MonthlyAnalyticsSummaryDto,
   ScheduleSpendingDto,
   SpendingDto,
@@ -44,9 +44,9 @@ import {
   MarkupVerdict,
   MarkupsPage,
   MonthlyAnalytics,
+  MonthlyAnalyticsCategoryItem,
   MonthlyAnalyticsExtremum,
   MonthlyAnalyticsMonth,
-  MonthlyAnalyticsScheduleItem,
   MonthlyAnalyticsSummary,
   RECURRENCE_KINDS,
   RecurrenceKind,
@@ -301,7 +301,7 @@ export function toMonthlyAnalytics(dto: MonthlyAnalyticsDto): MonthlyAnalytics {
     total: toMonthlyAnalyticsSummary(dto.total),
     regular: toMonthlyAnalyticsSummary(dto.regular),
     oneTime: toMonthlyAnalyticsSummary(dto.oneTime),
-    regularBreakdown: (dto.regularBreakdown ?? []).map(toMonthlyAnalyticsScheduleItem),
+    regularBreakdown: (dto.regularBreakdown ?? []).map(toMonthlyAnalyticsCategoryItem),
   };
 }
 
@@ -377,13 +377,14 @@ function toMonthlyAnalyticsExtremum(
   return dto ? { year: dto.year, month: dto.month, amount: dto.amount ?? 0 } : null;
 }
 
-function toMonthlyAnalyticsScheduleItem(
-  dto: MonthlyAnalyticsScheduleItemDto,
-): MonthlyAnalyticsScheduleItem {
+function toMonthlyAnalyticsCategoryItem(
+  dto: MonthlyAnalyticsCategoryItemDto,
+): MonthlyAnalyticsCategoryItem {
   return {
-    scheduleId: dto.scheduleId ?? null,
-    description: dto.description ?? null,
+    categoryId: dto.categoryId ?? null,
+    categoryTitle: dto.categoryTitle ?? null,
     averageAmount: dto.averageAmount ?? 0,
+    lastMonthAmount: dto.lastMonthAmount ?? 0,
   };
 }
 

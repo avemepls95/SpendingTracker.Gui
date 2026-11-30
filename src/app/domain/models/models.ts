@@ -308,20 +308,23 @@ export interface MonthlyAnalyticsSummary {
   readonly max: MonthlyAnalyticsExtremum | null;
 }
 
-/** Строка разбивки регулярного. */
-export interface MonthlyAnalyticsScheduleItem {
-  /** null - строка собирает регулярные траты без расписания, пойманные тегом. */
-  readonly scheduleId: string | null;
+/** Строка разбивки регулярного: регулярные траты одной категории. */
+export interface MonthlyAnalyticsCategoryItem {
+  /** null - строка собирает регулярные траты без категории. */
+  readonly categoryId: string | null;
 
   /**
-   * Описание расписания. null означает два разных случая, и различает их
-   * scheduleId: он пуст у строки без расписания и заполнен, если расписание
-   * удалено, а его траты остались.
+   * Название категории. null означает два разных случая, и различает их
+   * categoryId: он пуст у строки без категории и заполнен, если категория
+   * удалена, а её траты остались.
    */
-  readonly description: string | null;
+  readonly categoryTitle: string | null;
 
-  /** Вклад строки в среднемесячные расходы, а не размер платежа. */
+  /** Сумма трат строки за период, делённая на число месяцев ряда. */
   readonly averageAmount: number;
+
+  /** Сумма трат строки за последний месяц ряда. */
+  readonly lastMonthAmount: number;
 }
 
 export interface MonthlyAnalytics {
@@ -330,7 +333,7 @@ export interface MonthlyAnalytics {
   readonly total: MonthlyAnalyticsSummary;
   readonly regular: MonthlyAnalyticsSummary;
   readonly oneTime: MonthlyAnalyticsSummary;
-  readonly regularBreakdown: readonly MonthlyAnalyticsScheduleItem[];
+  readonly regularBreakdown: readonly MonthlyAnalyticsCategoryItem[];
 }
 
 /** Месяц разреза «Баланс». */
