@@ -151,6 +151,30 @@ export class SpendingEditSheet {
     this.isCopy ? null : this.original.categorySource,
   );
 
+  /**
+   * Поля траты, известные серверу.
+   *
+   * С ними сравниваются поля в листе. Меняются от каждого ушедшего обновления,
+   * в том числе в пачке, оборвавшейся посередине.
+   */
+  private savedFields: Spending = this.original;
+
+  /** Снятые с траты теги валюты в листе. */
+  private readonly excludedCurrencyTagIds = signal<readonly string[]>(
+    this.original.excludedCurrencyTagIds,
+  );
+
+  /**
+   * Снятые с траты теги валюты, известные серверу.
+   *
+   * Меняются после каждого ушедшего запроса тега, поэтому повторное сохранение
+   * после сбоя посреди пачки уже применённое не повторит.
+   */
+  private savedExcludedCurrencyTagIds: readonly string[] = this.original.excludedCurrencyTagIds;
+
+  /** Список тегов владельца пришёл с сервера. */
+  private areTagsLoaded = false;
+
   protected readonly isSaving = signal(false);
   protected readonly isMarkupBusy = signal(false);
 
@@ -169,7 +193,12 @@ export class SpendingEditSheet {
 
   /** Следуют за валютой в листе, поэтому меняются ещё до сохранения. */
   protected readonly currencyTags = computed(() =>
-    currencyTagsOf(this.allTags(), this.currencyId(), this.tags.selectedIds()),
+    currencyTagsOf(
+      this.allTags(),
+      this.currencyId(),
+      this.tags.selectedIds(),
+      this.excludedCurrencyTagIds(),
+    ),
   );
 
   protected readonly amount = computed(() => parseAmount(this.amountText()));
@@ -264,7 +293,10 @@ export class SpendingEditSheet {
     });
 
     this.api.getTags().subscribe({
-      next: (tags) => this.allTags.set(tags),
+      next: (tags) => {
+        this.allTags.set(tags);
+        this.areTagsLoaded = true;
+      },
     });
   }
 
@@ -405,6 +437,7 @@ export class SpendingEditSheet {
 
         if (result.kind === 'existing') {
           this.tags.addExisting(result.tag);
+          this.excludedCurrencyTagIds.update((ids) => ids.filter((id) => id !== result.tag.id));
         } else {
           this.tags.addNew(result.title);
         }
@@ -415,7 +448,81 @@ export class SpendingEditSheet {
 
   protected removeTag(tag: DraftTag): void {
     this.tags.remove(tag);
+
+    // Сервер снимает тег целиком, если на момент сохранения тег привязан к валюте
+    // траты, поэтому чипом с монетой снятый тег не возвращается ни в какой валюте.
+    if (tag.id !== null) {
+      this.exclude(tag.id);
+    }
+
     this.telegram.impact('light');
+  }
+
+  protected removeCurrencyTag(tag: Tag): void {
+    this.exclude(tag.id);
+    this.telegram.impact('light');
+  }
+
+  private exclude(tagId: string): void {
+    this.excludedCurrencyTagIds.update((ids) => (ids.includes(tagId) ? ids : [...ids, tagId]));
+  }
+
+  private isBoundToCurrency(tagId: string, currencyId: string): boolean {
+    const tag = this.allTags().find((candidate) => candidate.id === tagId);
+
+    return tag?.currencyIds.includes(currencyId) ?? false;
+  }
+
+  /**
+   * Запросы снятия тегов валюты, о которых сервер ещё не знает.
+   *
+   * Снятие тега, не привязанного к валюте траты, сервер не запоминает, а тег из
+   * словаря описания убирает, поэтому такие запросы не уходят.
+   */
+  private excludeRequests(currencyId: string): readonly Observable<unknown>[] {
+    const removedByDraft = this.tags.removedIds();
+
+    return this.excludedCurrencyTagIds()
+      .filter(
+        (id) =>
+          this.isBoundToCurrency(id, currencyId) &&
+          !this.savedExcludedCurrencyTagIds.includes(id) &&
+          !removedByDraft.includes(id),
+      )
+      .map((id) =>
+        this.api
+          .setSpendingTag(this.original.id, id, false)
+          .pipe(tap(() => this.commitExclusion(id, false, currencyId))),
+      );
+  }
+
+  /**
+   * Снятые теги, которые копия несла бы по выбранной валюте.
+   *
+   * До прихода списка тегов привязку не проверить, поэтому уходит весь черновик,
+   * а лишние теги отбросит сервер.
+   */
+  private copyExcludedCurrencyTagIds(): readonly string[] {
+    const excludedIds = this.excludedCurrencyTagIds();
+    const currencyId = this.currencyId();
+
+    return this.areTagsLoaded
+      ? excludedIds.filter((id) => this.isBoundToCurrency(id, currencyId))
+      : excludedIds;
+  }
+
+  /**
+   * Переносит в серверное состояние исключение, которое сервер записал или
+   * удалил по запросу тега.
+   */
+  private commitExclusion(tagId: string, isSet: boolean, currencyId: string): void {
+    const saved = this.savedExcludedCurrencyTagIds;
+
+    if (isSet) {
+      this.savedExcludedCurrencyTagIds = saved.filter((id) => id !== tagId);
+    } else if (this.isBoundToCurrency(tagId, currencyId) && !saved.includes(tagId)) {
+      this.savedExcludedCurrencyTagIds = [...saved, tagId];
+    }
   }
 
   /**
@@ -469,15 +576,17 @@ export class SpendingEditSheet {
 
     // Поля идут первыми: смена описания меняет ключ словаря, а с ним и разметку
     // самой траты, поэтому выбранная категория должна применяться после неё.
-    if (isFieldsChanged(updated, this.original)) {
+    if (isFieldsChanged(updated, this.savedFields)) {
       requests.push(
-        this.api.updateSpending({
-          id: updated.id,
-          amount: updated.amount,
-          currencyId: updated.currencyId,
-          date,
-          description: updated.description,
-        }),
+        this.api
+          .updateSpending({
+            id: updated.id,
+            amount: updated.amount,
+            currencyId: updated.currencyId,
+            date,
+            description: updated.description,
+          })
+          .pipe(tap(() => (this.savedFields = updated))),
       );
     }
 
@@ -486,12 +595,19 @@ export class SpendingEditSheet {
       requests.push(categoryRequest);
     }
 
+    // Сервер решает про исключение по валюте после правки полей.
     const tagRequests = this.tags.requests(this.api, (tagId, isSet) =>
-      this.api.setSpendingTag(this.original.id, tagId, isSet),
+      this.api
+        .setSpendingTag(this.original.id, tagId, isSet)
+        .pipe(tap(() => this.commitExclusion(tagId, isSet, updated.currencyId))),
     );
     requests.push(...tagRequests);
 
-    const markupChanged = categoryRequest !== null || tagRequests.length > 0;
+    const excludeRequests = this.excludeRequests(updated.currencyId);
+    requests.push(...excludeRequests);
+
+    const markupChanged =
+      categoryRequest !== null || tagRequests.length > 0 || excludeRequests.length > 0;
 
     if (requests.length === 0) {
       // Менять нечего: сообщать о сохранении, которого не было, незачем.
@@ -595,6 +711,7 @@ export class SpendingEditSheet {
             ...updated,
             category: fresh.category,
             tags: fresh.tags,
+            excludedCurrencyTagIds: fresh.excludedCurrencyTagIds,
             categorySource: fresh.categorySource,
           },
         });
@@ -604,7 +721,7 @@ export class SpendingEditSheet {
       error: () =>
         this.dialogRef.close({
           kind: 'updated',
-          spending: updated,
+          spending: { ...updated, excludedCurrencyTagIds: this.savedExcludedCurrencyTagIds },
           affectedOthers: this.affectedOthers(),
         }),
     });
@@ -678,6 +795,7 @@ export class SpendingEditSheet {
       ...this.original,
       category: savedCategory(this.savedChoice()),
       tags: this.savedTags(),
+      excludedCurrencyTagIds: this.savedExcludedCurrencyTagIds,
       categorySource: this.savedSource(),
     };
   }
@@ -702,6 +820,7 @@ export class SpendingEditSheet {
                 description: this.description().trim(),
                 categoryId,
                 tagIds,
+                excludedCurrencyTagIds: this.copyExcludedCurrencyTagIds(),
               }),
             ),
           ),

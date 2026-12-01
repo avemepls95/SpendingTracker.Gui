@@ -63,6 +63,15 @@ export class DraftTags {
     this.items.update((items) => items.filter((item) => draftTagKey(item) !== key));
   }
 
+  /** Возвращает связанные на сервере теги, которых нет в выборе. */
+  removedIds(): readonly string[] {
+    const currentIds = this.selectedIds();
+
+    return this.saved
+      .map((tag) => tag.id)
+      .filter((id): id is string => id !== null && !currentIds.includes(id));
+  }
+
   /**
    * Запросы, приводящие связи на сервере к выбору в листе.
    *

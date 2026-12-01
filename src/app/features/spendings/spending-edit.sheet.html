@@ -178,6 +178,15 @@
           <span class="chip chips__chip chips__chip--currency" title="По валюте траты">
             <app-icon name="coin" role="img" aria-label="По валюте траты" />
             {{ tag.title }}
+            <button
+              type="button"
+              class="chips__remove"
+              [attr.aria-label]="'Снять тег ' + tag.title"
+              [disabled]="isBusy()"
+              (click)="removeCurrencyTag(tag)"
+            >
+              <app-icon name="close" />
+            </button>
           </span>
         }
 

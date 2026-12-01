@@ -137,6 +137,7 @@ export class SpendingsStore {
       this.tags(),
       spending.currencyId,
       spending.tags.map((tag) => tag.id),
+      spending.excludedCurrencyTagIds,
     );
   }
 

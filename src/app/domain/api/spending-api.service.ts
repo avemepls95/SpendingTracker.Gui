@@ -213,6 +213,7 @@ export class SpendingApiService {
     description: string;
     categoryId: string | null;
     tagIds: readonly string[];
+    excludedCurrencyTagIds: readonly string[];
   }): Observable<string> {
     return this.http.post<string>(this.url('v1/spending/copy'), {
       sourceSpendingId: spending.sourceSpendingId,
@@ -222,6 +223,7 @@ export class SpendingApiService {
       description: spending.description,
       categoryId: spending.categoryId,
       tagIds: spending.tagIds,
+      excludedCurrencyTagIds: spending.excludedCurrencyTagIds,
     });
   }
 

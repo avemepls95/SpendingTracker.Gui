@@ -94,6 +94,8 @@ export interface Spending {
   readonly category: Category | null;
   /** Собственные теги траты, без унаследованных от категории и валюты. */
   readonly tags: readonly Tag[];
+  /** Теги валюты, снятые с траты. */
+  readonly excludedCurrencyTagIds: readonly string[];
   /** Расписание, создавшее трату. null - трата заведена вручную. */
   readonly scheduleId: string | null;
   /**

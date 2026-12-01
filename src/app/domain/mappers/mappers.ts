@@ -121,6 +121,7 @@ export function toSpending(dto: SpendingDto): Spending {
     description: dto.description,
     category: dto.category ? toCategory(dto.category) : null,
     tags: (dto.tags ?? []).map(toTag),
+    excludedCurrencyTagIds: dto.excludedCurrencyTagIds ?? [],
     scheduleId: dto.scheduleId ?? null,
     categorySource: toCategorySource(dto.categorySource),
   };
