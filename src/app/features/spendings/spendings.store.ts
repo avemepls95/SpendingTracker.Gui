@@ -3,7 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { SpendingApiService } from '../../domain/api/spending-api.service';
 import { Spending, Tag } from '../../domain/models/models';
 import { currencyTagsOf } from '../../shared/util/currency-tags.util';
-import { dayKey, formatDayLabel, parseCalendarDate } from '../../shared/util/date.util';
+import { DayGroup, groupByDay } from '../../shared/util/day-groups.util';
 
 /** Сколько записей запрашивается за раз. */
 const PAGE_SIZE = 25;
@@ -34,18 +34,6 @@ export const EMPTY_SPENDINGS_FILTER: SpendingsFilter = {
   dateFrom: null,
   dateTo: null,
 };
-
-export interface CurrencyTotal {
-  readonly currencyId: string;
-  readonly amount: number;
-}
-
-export interface DayGroup {
-  readonly key: string;
-  readonly label: string;
-  readonly totals: readonly CurrencyTotal[];
-  readonly items: readonly Spending[];
-}
 
 /**
  * Список трат: загрузка, фильтры и постраничная догрузка.
@@ -124,7 +112,7 @@ export class SpendingsStore {
   );
 
   /** Траты, сгруппированные по дням, в порядке прихода от сервера. */
-  readonly groups = computed<readonly DayGroup[]>(() => groupByDay(this.items()));
+  readonly groups = computed<readonly DayGroup<Spending>[]>(() => groupByDay(this.items()));
 
   loadTags(): void {
     this.api.getTags().subscribe({
@@ -267,47 +255,4 @@ export class SpendingsStore {
         },
       });
   }
-}
-
-function groupByDay(spendings: readonly Spending[]): readonly DayGroup[] {
-  const groups = new Map<string, { label: string; items: Spending[] }>();
-
-  for (const spending of spendings) {
-    const date = parseCalendarDate(spending.date);
-    // Записи с неразобранной датой собираются отдельно, а не выпадают из списка.
-    const key = date ? dayKey(date) : 'unknown';
-    const label = date ? formatDayLabel(date) : 'Без даты';
-
-    const group = groups.get(key);
-    if (group) {
-      group.items.push(spending);
-    } else {
-      groups.set(key, { label, items: [spending] });
-    }
-  }
-
-  return Array.from(groups, ([key, group]) => ({
-    key,
-    label: group.label,
-    totals: sumByCurrency(group.items),
-    items: group.items,
-  }));
-}
-
-/**
- * Итоги дня по каждой валюте отдельно.
- *
- * Складывать рубли с шекелями нельзя, а траты в разных валютах в одном дне -
- * обычное дело.
- */
-function sumByCurrency(items: readonly Spending[]): readonly CurrencyTotal[] {
-  const totals = new Map<string, number>();
-
-  for (const item of items) {
-    totals.set(item.currencyId, (totals.get(item.currencyId) ?? 0) + item.amount);
-  }
-
-  return Array.from(totals, ([currencyId, amount]) => ({ currencyId, amount })).sort(
-    (left, right) => right.amount - left.amount,
-  );
 }

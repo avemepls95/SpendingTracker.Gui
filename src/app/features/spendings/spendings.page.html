@@ -1,4 +1,4 @@
-<app-page-header title="Траты">
+<app-page-header [title]="title()">
   @if (view() === 'spendings') {
     <button
       type="button"
@@ -10,7 +10,7 @@
     >
       <app-icon [name]="isSearchOpen() ? 'close' : 'search'" />
     </button>
-  } @else {
+  } @else if (view() === 'schedules') {
     <button
       type="button"
       class="icon-btn"
@@ -25,7 +25,7 @@
 <div class="segments">
   <!-- Роль group и aria-pressed, а не tablist: клавиатурную навигацию стрелками,
        которую обещает роль tab, здесь никто не реализует. -->
-  <div class="segmented" role="group" aria-label="Раздел трат">
+  <div class="segmented" role="group" aria-label="Раздел вкладки">
     <button
       type="button"
       class="segmented__item"
@@ -43,6 +43,15 @@
       (click)="setView('schedules')"
     >
       По расписанию
+    </button>
+    <button
+      type="button"
+      class="segmented__item"
+      [class.segmented__item--active]="view() === 'incomes'"
+      [attr.aria-pressed]="view() === 'incomes'"
+      (click)="setView('incomes')"
+    >
+      Доходы
     </button>
   </div>
 </div>
@@ -237,6 +246,8 @@
       }
     }
   }
-} @else {
+} @else if (view() === 'schedules') {
   <app-spending-schedules-list (spendingCreated)="onSpendingCreated()" />
+} @else {
+  <app-incomes-list />
 }

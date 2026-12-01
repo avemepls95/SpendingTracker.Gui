@@ -1,0 +1,108 @@
+<div class="sheet" appSwipeToClose (dismissed)="close()">
+  <div class="sheet__grabber" aria-hidden="true"></div>
+
+  <div class="sheet__header">
+    <h2 class="sheet__title">Доход</h2>
+    <button
+      type="button"
+      class="icon-btn icon-btn--danger"
+      aria-label="Удалить доход"
+      [disabled]="isSaving()"
+      (click)="remove()"
+    >
+      <app-icon name="trash" />
+    </button>
+    <button
+      type="button"
+      class="icon-btn"
+      aria-label="Закрыть"
+      [disabled]="isSaving()"
+      (click)="close()"
+    >
+      <app-icon name="close" />
+    </button>
+  </div>
+
+  <div class="sheet__body">
+    <div class="field" [class.field--invalid]="descriptionError()">
+      <label class="field__label" for="income-description">Описание</label>
+      <input
+        id="income-description"
+        class="field__control"
+        type="text"
+        autocomplete="off"
+        [value]="description()"
+        (input)="onDescription($event)"
+      />
+      @if (descriptionError(); as error) {
+        <p class="field__error">{{ error }}</p>
+      }
+    </div>
+
+    <div class="amount-row">
+      <div class="field amount-row__amount" [class.field--invalid]="amountError()">
+        <label class="field__label" for="income-amount">Сумма</label>
+        <input
+          id="income-amount"
+          class="field__control field__control--amount"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          [value]="amountText()"
+          (input)="onAmount($event)"
+        />
+      </div>
+
+      <div class="field amount-row__currency">
+        <span class="field__label" id="income-currency-label">Валюта</span>
+        <button
+          type="button"
+          class="field__control currency-button"
+          aria-labelledby="income-currency-label"
+          (click)="pickCurrency()"
+        >
+          <span>{{ currencyCode() }}</span>
+          <app-icon name="chevron-down" />
+        </button>
+      </div>
+    </div>
+
+    @if (amountError(); as error) {
+      <p class="field__error amount-row__error">{{ error }}</p>
+    }
+
+    <div class="field" [class.field--invalid]="dateError()">
+      <label class="field__label" for="income-date">Дата</label>
+      <app-date-input
+        inputId="income-date"
+        label="Дата"
+        [value]="dateText()"
+        [invalid]="dateError() !== null"
+        [describedBy]="dateError() ? 'income-date-error' : null"
+        (valueChange)="onDate($event)"
+      />
+      @if (dateError(); as error) {
+        <p id="income-date-error" class="field__error">{{ error }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="sheet__footer">
+    <button
+      type="button"
+      class="btn btn--secondary"
+      [disabled]="isSaving()"
+      (click)="close()"
+    >
+      Отмена
+    </button>
+    <button
+      type="button"
+      class="btn btn--primary"
+      [disabled]="!canSave()"
+      (click)="save()"
+    >
+      {{ isSaving() ? 'Сохраняем…' : 'Сохранить' }}
+    </button>
+  </div>
+</div>

@@ -117,6 +117,15 @@ export interface SpendingsPageResult {
   readonly withoutCategoryCount: number;
 }
 
+export interface Income {
+  readonly id: number;
+  readonly amount: number;
+  readonly currencyId: string;
+  /** Календарный день в поясе владельца: dd.MM.yyyy, а не момент времени. */
+  readonly date: string;
+  readonly description: string;
+}
+
 /**
  * Состояние словарной записи по категории.
  *

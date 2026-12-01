@@ -4,6 +4,7 @@ import {
   Injector,
   OnDestroy,
   afterNextRender,
+  computed,
   inject,
   signal,
   viewChild,
@@ -23,6 +24,8 @@ import { SearchFieldComponent } from '../../shared/ui/search-field.component';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { formatApiDate, parseApiDate } from '../../shared/util/date.util';
 import { IntersectDirective } from '../../shared/util/intersect.directive';
+import { IncomesList } from '../incomes/incomes.list';
+import { IncomesStore } from '../incomes/incomes.store';
 import {
   SpendingScheduleEditData,
   SpendingScheduleEditResult,
@@ -50,17 +53,18 @@ import {
 /** Пауза перед запросом, чтобы не дёргать сервер на каждую букву. */
 const SEARCH_DEBOUNCE_MS = 350;
 
-/** Разделы вкладки: собственный список трат и расписания. */
-type SpendingsView = 'spendings' | 'schedules';
+/** Разделы вкладки: собственный список трат, расписания и доходы. */
+type SpendingsView = 'spendings' | 'schedules' | 'incomes';
 
 @Component({
   selector: 'app-spendings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [SpendingsStore, SpendingSchedulesStore],
+  providers: [SpendingsStore, SpendingSchedulesStore, IncomesStore],
   imports: [
     PageHeaderComponent,
     EmptyStateComponent,
     IconComponent,
+    IncomesList,
     IntersectDirective,
     MarkupSourceMarkComponent,
     MoneyPipe,
@@ -82,11 +86,12 @@ export class SpendingsPage implements OnDestroy {
   private readonly schedulesStore = inject(SpendingSchedulesStore);
   protected readonly isSearchOpen = signal(false);
   protected readonly view = signal<SpendingsView>('spendings');
+  protected readonly title = computed(() => (this.view() === 'incomes' ? 'Доходы' : 'Траты'));
 
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
-   * Место в списке трат на момент ухода на расписания.
+   * Место в списке трат на момент ухода на другой сегмент.
    *
    * Сегмент переключает вложенные компоненты, поэтому длинный список
    * выгружается, высота содержимого падает и браузер зажимает прокрутку.
@@ -110,7 +115,7 @@ export class SpendingsPage implements OnDestroy {
     // из приложения вместо возврата к прежней выборке, а ссылка на траты
     // категории не открывала бы их у себя.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-      this.applyView(params.get('view') === 'schedules' ? 'schedules' : 'spendings');
+      this.applyView(readView(params));
       this.applyFilter(readFilter(params));
     });
 
@@ -136,13 +141,14 @@ export class SpendingsPage implements OnDestroy {
 
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { view: view === 'schedules' ? 'schedules' : null },
+      queryParams: { view: view === 'spendings' ? null : view },
       queryParamsHandling: 'merge',
     });
   }
 
   private applyView(view: SpendingsView): void {
-    if (view === this.view()) {
+    const previous = this.view();
+    if (view === previous) {
       return;
     }
 
@@ -155,9 +161,12 @@ export class SpendingsPage implements OnDestroy {
       return;
     }
 
-    // Отложенный поиск относится к списку трат: после ухода запрашивать нечего.
-    clearTimeout(this.searchTimer);
-    this.spendingsOffset = this.scroll.offset;
+    if (previous === 'spendings') {
+      // Отложенный поиск относится к списку трат: после ухода запрашивать нечего.
+      clearTimeout(this.searchTimer);
+      this.spendingsOffset = this.scroll.offset;
+    }
+
     this.view.set(view);
   }
 
@@ -351,6 +360,12 @@ export class SpendingsPage implements OnDestroy {
   protected loadMore(): void {
     this.store.loadMore();
   }
+}
+
+function readView(params: ParamMap): SpendingsView {
+  const view = params.get('view');
+
+  return view === 'schedules' || view === 'incomes' ? view : 'spendings';
 }
 
 /**

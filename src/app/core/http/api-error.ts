@@ -44,6 +44,8 @@ export function describeErrorCode(code: string, data: unknown): string | null {
       return 'Тег принадлежит другому пользователю';
     case 'SpendingDoesNotBelongsToUser':
       return 'Трата принадлежит другому пользователю';
+    case 'IncomeDoesNotBelongsToUser':
+      return 'Доход принадлежит другому пользователю';
     case 'UserAlreadyHasTagWithSpecifiedName':
       return 'Тег с таким названием уже есть';
     case 'UserAlreadyHasTagGroupWithSpecifiedName':

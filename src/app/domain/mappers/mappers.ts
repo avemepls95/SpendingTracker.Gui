@@ -7,6 +7,7 @@ import {
   CategoryAnalyticsItemDto,
   CategoryDto,
   CurrencyDto,
+  IncomeDto,
   MarkupDto,
   MarkupOperationResultDto,
   MarkupsPageDto,
@@ -37,6 +38,7 @@ import {
   CategoryAnalyticsItem,
   Currency,
   INTERVAL_UNITS,
+  Income,
   IntervalUnit,
   MARKUP_VERDICTS,
   MarkupEntry,
@@ -124,6 +126,16 @@ export function toSpending(dto: SpendingDto): Spending {
     excludedCurrencyTagIds: dto.excludedCurrencyTagIds ?? [],
     scheduleId: dto.scheduleId ?? null,
     categorySource: toCategorySource(dto.categorySource),
+  };
+}
+
+export function toIncome(dto: IncomeDto): Income {
+  return {
+    id: dto.id,
+    amount: dto.amount,
+    currencyId: dto.currencyId,
+    date: dto.date,
+    description: dto.description,
   };
 }
 

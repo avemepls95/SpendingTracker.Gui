@@ -1,0 +1,77 @@
+@switch (store.status()) {
+  @case ('loading') {
+    <div class="list" aria-busy="true" aria-label="Загрузка доходов">
+      @for (row of [1, 2, 3, 4]; track row) {
+        <div class="skeleton-row">
+          <span class="skeleton skeleton-row__title"></span>
+          <span class="skeleton skeleton-row__amount"></span>
+        </div>
+      }
+    </div>
+  }
+
+  @case ('error') {
+    <app-empty-state
+      icon="alert-circle"
+      title="Не удалось загрузить доходы"
+      hint="Проверьте связь и попробуйте ещё раз."
+    >
+      <button type="button" class="btn btn--primary" (click)="retry()">Повторить</button>
+    </app-empty-state>
+  }
+
+  @default {
+    @if (store.isEmpty()) {
+      <app-empty-state
+        icon="wallet"
+        title="Доходов пока нет"
+        hint="Доходы добавляются через Telegram-бота."
+      />
+    } @else {
+      <div class="list">
+        @for (group of store.groups(); track group.key) {
+          <section class="day">
+            <header class="day__header">
+              <h2 class="day__label">{{ group.label }}</h2>
+              <p class="day__totals">
+                @for (total of group.totals; track total.currencyId) {
+                  <span class="amount day__total">
+                    {{ total.amount | money }}&nbsp;{{ currencyCode(total.currencyId) }}
+                  </span>
+                }
+              </p>
+            </header>
+
+            <div class="panel">
+              @for (income of group.items; track income.id) {
+                <button
+                  type="button"
+                  class="panel__row income"
+                  (click)="openIncome(income)"
+                >
+                  <span class="income__description">{{ income.description }}</span>
+
+                  <span class="income__amount amount">
+                    {{ income.amount | money }}
+                    <span class="income__currency">{{ currencyCode(income.currencyId) }}</span>
+                  </span>
+                </button>
+              }
+            </div>
+          </section>
+        }
+
+        @if (store.hasMore()) {
+          <div
+            class="list__sentinel"
+            appIntersect
+            (intersected)="loadMore()"
+            aria-hidden="true"
+          >
+            <span class="skeleton list__sentinel-bar"></span>
+          </div>
+        }
+      </div>
+    }
+  }
+}

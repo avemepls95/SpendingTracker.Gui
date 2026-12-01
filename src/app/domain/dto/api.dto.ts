@@ -75,6 +75,15 @@ export interface SpendingsPageDto {
   readonly withoutCategoryCount?: number | null;
 }
 
+export interface IncomeDto {
+  readonly id: number;
+  readonly amount: number;
+  readonly currencyId: string;
+  /** Календарный день в поясе владельца: dd.MM.yyyy. */
+  readonly date: string;
+  readonly description: string;
+}
+
 /** Запись словаря разметки: нормализованное описание и что оно означает. */
 export interface MarkupDto {
   readonly id: string;
