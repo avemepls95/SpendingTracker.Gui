@@ -1,62 +1,108 @@
 <p class="line__title">Сколько денег</p>
 
-<div class="line" [style.--zero-top.%]="zeroTop()">
-  <svg
-    class="line__svg"
-    [attr.viewBox]="viewBox"
-    preserveAspectRatio="none"
-    role="img"
-    [attr.aria-label]="ariaLabel()"
+<div class="line">
+  <div class="line__amounts" aria-hidden="true">
+    @for (tick of amountTicks(); track tick.key) {
+      <span class="line__amount-label" [style.top.%]="tick.top">{{ tick.label }}</span>
+    }
+  </div>
+
+  <div
+    #plot
+    class="line__plot"
+    (pointerdown)="track($event, plot)"
+    (pointermove)="track($event, plot)"
+    (pointerleave)="leave($event)"
+    (pointercancel)="cancel()"
   >
-    @if (estimatePath(); as path) {
-      <path class="line__path line__path--estimate" [attr.d]="path" />
+    @for (tick of amountTicks(); track tick.key) {
+      <span
+        class="line__grid"
+        [class.line__grid--zero]="tick.isZero"
+        [style.top.%]="tick.top"
+        aria-hidden="true"
+      ></span>
     }
-    @if (recordedPath(); as path) {
-      <path class="line__path" [attr.d]="path" />
+
+    <svg
+      class="line__svg"
+      [attr.viewBox]="viewBox"
+      preserveAspectRatio="none"
+      role="img"
+      [attr.aria-label]="ariaLabel()"
+    >
+      @if (estimatePath(); as path) {
+        <path class="line__path line__path--estimate" [attr.d]="path" />
+      }
+      @if (recordedPath(); as path) {
+        <path class="line__path" [attr.d]="path" />
+      }
+      @if (forecastPath(); as path) {
+        <path class="line__path line__path--forecast" [attr.d]="path" />
+      }
+    </svg>
+
+    @for (marker of snapshotMarkers(); track marker.key) {
+      <span
+        class="line__dot line__dot--snapshot"
+        aria-hidden="true"
+        [style.left.%]="marker.left"
+        [style.top.%]="marker.top"
+      ></span>
     }
-    @if (forecastPath(); as path) {
-      <path class="line__path line__path--forecast" [attr.d]="path" />
+    @if (todayMarker(); as marker) {
+      <span
+        class="line__dot line__dot--today"
+        aria-hidden="true"
+        [style.left.%]="marker.left"
+        [style.top.%]="marker.top"
+      ></span>
     }
-  </svg>
+    @if (zeroMarker(); as marker) {
+      <span
+        class="line__dot line__dot--zero"
+        aria-hidden="true"
+        [style.left.%]="marker.left"
+        [style.top.%]="marker.top"
+      ></span>
+    }
 
-  <span class="line__zero" aria-hidden="true"></span>
+    @if (tooltip(); as tip) {
+      <span class="line__guide" aria-hidden="true" [style.left.%]="tip.left"></span>
+      <span
+        class="line__dot line__dot--hover"
+        aria-hidden="true"
+        [style.left.%]="tip.left"
+        [style.top.%]="tip.top"
+      ></span>
+      <div
+        class="line__tooltip"
+        [class.line__tooltip--start]="tip.align === 'start'"
+        [class.line__tooltip--end]="tip.align === 'end'"
+        [class.line__tooltip--below]="tip.isBelow"
+        [style.left.%]="tip.left"
+        aria-hidden="true"
+      >
+        <span class="line__tooltip-title">{{ tip.title }}</span>
+        <span class="line__tooltip-amount">{{ tip.amount }}</span>
+      </div>
+    }
+  </div>
 
-  @for (marker of snapshotMarkers(); track marker.key) {
-    <span
-      class="line__dot line__dot--snapshot"
-      aria-hidden="true"
-      [style.left.%]="marker.left"
-      [style.top.%]="marker.top"
-    ></span>
-  }
-  @if (todayMarker(); as marker) {
-    <span
-      class="line__dot line__dot--today"
-      aria-hidden="true"
-      [style.left.%]="marker.left"
-      [style.top.%]="marker.top"
-    ></span>
-  }
-  @if (zeroMarker(); as marker) {
-    <span
-      class="line__dot line__dot--zero"
-      aria-hidden="true"
-      [style.left.%]="marker.left"
-      [style.top.%]="marker.top"
-    ></span>
-  }
-</div>
-
-<div class="line__axis" aria-hidden="true">
-  <span>{{ startLabel() }}</span>
-  <span>{{ endLabel() }}</span>
+  <div class="line__months" aria-hidden="true">
+    @for (tick of monthTicks(); track tick.key) {
+      <span class="line__month-label" [style.left.%]="tick.left">{{ tick.label }}</span>
+    }
+  </div>
 </div>
 
 <div class="legend">
-  <span class="legend__item">
-    <i class="legend__line"></i>
-    По записям
-  </span>
+  @if (hasRecorded()) {
+    <span class="legend__item">
+      <i class="legend__line"></i>
+      По записям
+    </span>
+  }
   @if (hasEstimate()) {
     <span class="legend__item">
       <i class="legend__line legend__line--estimate"></i>

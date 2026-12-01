@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 
 import {
   BalanceAnalyticsLine,
@@ -6,7 +6,12 @@ import {
   BalanceAnalyticsRunway,
 } from '../../domain/models/models';
 import { formatAmount, formatSignedAmount } from '../../shared/util/money.util';
-import { formatDayMonthLabel, formatShortMonthYear } from '../../shared/util/date.util';
+import {
+  MONTHS_SHORT,
+  addDays,
+  formatDayMonthLabel,
+  formatShortMonthYear,
+} from '../../shared/util/date.util';
 
 /** Точка поверх диаграммы в процентах ширины и высоты. */
 interface Marker {
@@ -19,6 +24,34 @@ interface Forecast {
   readonly days: number;
   readonly amount: number;
   readonly reachesZero: boolean;
+}
+
+interface AmountTick {
+  readonly key: string;
+  readonly label: string;
+
+  /** Положение в процентах высоты, считая сверху. */
+  readonly top: number;
+  readonly isZero: boolean;
+}
+
+interface MonthTick {
+  readonly key: string;
+  readonly label: string;
+
+  /** Положение в процентах ширины. */
+  readonly left: number;
+}
+
+interface Tooltip {
+  readonly left: number;
+  readonly top: number;
+  readonly title: string;
+  readonly amount: string;
+  readonly align: 'start' | 'center' | 'end';
+
+  /** Подсказка стоит внизу диаграммы, потому что точка в её верхней части. */
+  readonly isBelow: boolean;
 }
 
 const DAYS_PER_MONTH = 365.25 / 12;
@@ -36,6 +69,22 @@ const LINE_HEIGHT_PX = 168;
  * ширины. Короткой истории прогноз всё равно получает месяц.
  */
 const MIN_FORECAST_DAYS = 30;
+
+/** Шкала сумм делится примерно на столько частей. */
+const Y_DIVISIONS = 4;
+
+/** Подписей месяцев не больше, чем помещается под узкой карточкой. */
+const MAX_MONTH_LABELS = 5;
+
+const MONTH_STEPS = [1, 2, 3, 6, 12, 24, 60, 120];
+
+/** Половина ширины подсказки. Ближе к краю диаграммы подсказку прижимают к этому краю. */
+const TOOLTIP_HALF_WIDTH_PX = 80;
+
+/** Доля высоты в процентах, которую сверху занимает подсказка. */
+const TOOLTIP_COVER_SHARE = 40;
+
+const compactFormatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
 
 /** Деньги по дням от фиксаций, с пунктиром прогноза до нуля. */
 @Component({
@@ -55,6 +104,12 @@ export class BalanceLineComponent {
 
   protected readonly lineHeight = LINE_HEIGHT_PX;
   protected readonly viewBox = `0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`;
+
+  /** День под курсором или пальцем, считая от первой точки. */
+  private readonly hoveredDay = signal<number | null>(null);
+
+  /** Ширина диаграммы в пикселях на момент наведения. */
+  private readonly plotWidth = signal(0);
 
   private readonly points = computed(() => this.line().points);
 
@@ -79,18 +134,21 @@ export class BalanceLineComponent {
 
   /**
    * Шкала по дням и суммам. Ноль входит в неё всегда, расстояние до него показывает
-   * запас. Ряд из одних нулей кладёт ноль на нижний край.
+   * запас. Края шкалы совпадают с делениями оси сумм.
    */
   private readonly scale = computed(() => {
     const points = this.points();
     const forecast = this.forecast();
     const amounts = points.map((point) => point.amount);
-    const min = Math.min(0, forecast?.amount ?? 0, ...amounts);
+    const lowest = Math.min(0, forecast?.amount ?? 0, ...amounts);
     const highest = Math.max(0, ...amounts);
-    const max = highest > min ? highest : min + 1;
+    // Размах не меньше числа делений держит шаг целым и на линии из одних нулей.
+    const step = niceStep(Math.max(highest - lowest, Y_DIVISIONS) / Y_DIVISIONS);
+    const min = Math.floor(lowest / step) * step;
+    const max = Math.max(Math.ceil(highest / step) * step, min + step);
     const totalDays = Math.max(points.length - 1 + (forecast?.days ?? 0), 1);
 
-    return { min, span: max - min, max, totalDays };
+    return { min, max, step, span: max - min, totalDays };
   });
 
   private x(dayIndex: number): number {
@@ -138,7 +196,51 @@ export class BalanceLineComponent {
     return `M ${from} L ${to}`;
   });
 
-  protected readonly zeroTop = computed(() => (this.y(0) / VIEW_HEIGHT) * 100);
+  protected readonly amountTicks = computed<readonly AmountTick[]>(() => {
+    const { min, max, step } = this.scale();
+    const ticks: AmountTick[] = [];
+    for (let value = min; value <= max + step / 2; value += step) {
+      ticks.push({
+        key: String(value),
+        label: formatCompactAmount(value),
+        top: (this.y(value) / VIEW_HEIGHT) * 100,
+        isZero: Math.abs(value) < step / 2,
+      });
+    }
+
+    return ticks;
+  });
+
+  /** Начала месяцев с шагом, при котором подписи не наезжают друг на друга. */
+  protected readonly monthTicks = computed<readonly MonthTick[]>(() => {
+    const points = this.points();
+    const first = points[0];
+    if (!first) {
+      return [];
+    }
+
+    const end = addDays(first.date, Math.floor(points.length - 1 + (this.forecast()?.days ?? 0)));
+    const starts: Date[] = [];
+    for (
+      let month = new Date(first.date.getFullYear(), first.date.getMonth() + (first.date.getDate() === 1 ? 0 : 1), 1);
+      month <= end;
+      month = new Date(month.getFullYear(), month.getMonth() + 1, 1)
+    ) {
+      starts.push(month);
+    }
+
+    const step =
+      MONTH_STEPS.find((item) => Math.ceil(starts.length / item) <= MAX_MONTH_LABELS) ??
+      MONTH_STEPS[MONTH_STEPS.length - 1];
+
+    return starts
+      .filter((month) => (month.getFullYear() * 12 + month.getMonth()) % step === 0)
+      .map((month) => ({
+        key: `${month.getFullYear()}-${month.getMonth()}`,
+        label: step >= 12 || month.getMonth() === 0 ? String(month.getFullYear()) : MONTHS_SHORT[month.getMonth()],
+        left: (this.x(daysBetween(first.date, month)) / VIEW_WIDTH) * 100,
+      }));
+  });
 
   protected readonly snapshotMarkers = computed<readonly Marker[]>(() => {
     const points = this.points();
@@ -169,29 +271,38 @@ export class BalanceLineComponent {
       : null;
   });
 
-  protected readonly startLabel = computed(() => {
-    const first = this.points()[0];
-
-    return first ? formatShortMonthYear(first.date) : '';
-  });
-
-  /** Правый край - конец прогноза, а без прогноза сегодняшний день. */
-  protected readonly endLabel = computed(() => {
-    const runway = this.runway();
-    const forecast = this.forecast();
-    if (!forecast || !runway) {
-      return 'сегодня';
+  protected readonly tooltip = computed<Tooltip | null>(() => {
+    const day = this.hoveredDay();
+    const points = this.points();
+    if (day === null || points.length === 0) {
+      return null;
     }
 
-    const last = this.points()[this.points().length - 1];
-    const end = forecast.reachesZero
-      ? new Date(runway.year, runway.month - 1, 1)
-      : new Date(last.date.getTime() + forecast.days * DAY_MS);
+    const lastIndex = points.length - 1;
+    const forecast = this.forecast();
+    const isForecast = day > lastIndex && forecast !== null;
+    const index = isForecast ? Math.min(day, lastIndex + forecast.days) : Math.min(day, lastIndex);
+    const amount = isForecast
+      ? Math.max(points[lastIndex].amount + ((this.monthlyChange() ?? 0) * (index - lastIndex)) / DAYS_PER_MONTH, forecast.amount)
+      : points[index].amount;
+    const date = addDays(points[0].date, Math.round(index));
+    const left = (this.x(index) / VIEW_WIDTH) * 100;
+    const top = (this.y(amount) / VIEW_HEIGHT) * 100;
+    const leftPx = (left / 100) * this.plotWidth();
+    const rightPx = this.plotWidth() - leftPx;
 
-    return formatShortMonthYear(end);
+    return {
+      left,
+      top,
+      title: `${isForecast ? 'Прогноз на' : 'На конец'} ${formatDayMonthLabel(date)}`,
+      amount: `${formatAmount(Math.round(amount) || 0)} ${this.currencyCode()}`,
+      align: leftPx < TOOLTIP_HALF_WIDTH_PX ? 'start' : rightPx < TOOLTIP_HALF_WIDTH_PX ? 'end' : 'center',
+      isBelow: top < TOOLTIP_COVER_SHARE,
+    };
   });
 
   protected readonly hasEstimate = computed(() => this.estimatePath() !== null);
+  protected readonly hasRecorded = computed(() => this.points().length - this.firstRecordedIndex() > 1);
   protected readonly hasForecast = computed(() => this.forecast() !== null);
 
   /** Итог последней фиксации в линии: сколько не попало в записи к её дню. */
@@ -212,11 +323,36 @@ export class BalanceLineComponent {
   });
 
   protected readonly ariaLabel = computed(() => {
-    const last = this.points().at(-1);
+    const points = this.points();
+    const last = points.at(-1);
+    const start = points[0] ? formatShortMonthYear(points[0].date) : '';
     const amount = last ? formatAmount(Math.round(last.amount)) : '0';
 
-    return `Деньги по дням с ${this.startLabel()} по сегодня, сейчас ${amount} ${this.currencyCode()}`;
+    return `Деньги по дням с ${start} по сегодня, сейчас ${amount} ${this.currencyCode()}`;
   });
+
+  protected track(event: PointerEvent, plot: HTMLElement): void {
+    const rect = plot.getBoundingClientRect();
+    if (rect.width === 0) {
+      return;
+    }
+
+    const ratio = Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1);
+    this.plotWidth.set(rect.width);
+    this.hoveredDay.set(Math.round(ratio * this.scale().totalDays));
+  }
+
+  /** Касание оставляет подсказку на месте, мышь убирает её при уходе с диаграммы. */
+  protected leave(event: PointerEvent): void {
+    if (event.pointerType === 'mouse') {
+      this.hoveredDay.set(null);
+    }
+  }
+
+  /** Браузер забирает касание себе, когда палец начал прокрутку страницы. */
+  protected cancel(): void {
+    this.hoveredDay.set(null);
+  }
 
   private path(points: readonly BalanceAnalyticsLinePoint[], firstIndex: number): string {
     return points
@@ -240,4 +376,27 @@ export class BalanceLineComponent {
 /** Дни между локальными полуночами; округление снимает час перевода часов. */
 function daysBetween(from: Date, to: Date): number {
   return Math.round((to.getTime() - from.getTime()) / DAY_MS);
+}
+
+/** Шаг шкалы: 1, 2, 2,5 или 5, умноженные на степень десяти. */
+function niceStep(raw: number): number {
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const fraction = raw / power;
+  const nice = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 2.5 ? 2.5 : fraction <= 5 ? 5 : 10;
+
+  return nice * power;
+}
+
+/** Подпись оси сумм: «1,5 млн», «800 тыс». */
+function formatCompactAmount(value: number): string {
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000) {
+    return `${compactFormatter.format(value / 1_000_000)} млн`;
+  }
+
+  if (abs >= 1_000) {
+    return `${compactFormatter.format(value / 1_000)} тыс`;
+  }
+
+  return compactFormatter.format(value);
 }

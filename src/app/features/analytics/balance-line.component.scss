@@ -9,14 +9,52 @@
   color: var(--c-text-2);
 }
 
-// Точки лежат поверх SVG в процентах, потому что SVG растянут без сохранения
-// пропорций.
+// Слева колонка подписей сумм, справа диаграмма, под ней подписи месяцев.
 .line {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-rows: var(--line-height) auto;
+  column-gap: var(--sp-2);
+  row-gap: var(--sp-1);
+}
+
+.line__amounts {
   position: relative;
-  height: var(--line-height);
+}
+
+.line__amount-label {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  font-size: 0.6875rem;
+  line-height: 1;
+  color: var(--c-text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+// Точки и подсказка лежат поверх SVG в процентах, потому что SVG растянут без
+// сохранения пропорций. Касание по вертикали прокручивает страницу.
+.line__plot {
+  position: relative;
+  touch-action: pan-y pinch-zoom;
+  cursor: crosshair;
+}
+
+.line__grid {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--c-border);
+  pointer-events: none;
+}
+
+.line__grid--zero {
+  border-top-color: var(--c-border-strong);
 }
 
 .line__svg {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
@@ -42,15 +80,6 @@
   stroke-dasharray: 4 4;
 }
 
-.line__zero {
-  position: absolute;
-  top: var(--zero-top, 100%);
-  right: 0;
-  left: 0;
-  border-top: 1px solid var(--c-border-strong);
-  pointer-events: none;
-}
-
 .line__dot {
   position: absolute;
   width: 8px;
@@ -74,11 +103,73 @@
   background: var(--c-surface);
 }
 
-.line__axis {
+.line__dot--hover {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--c-surface);
+  background: var(--c-text);
+}
+
+.line__guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--c-text-3);
+  pointer-events: none;
+}
+
+.line__tooltip {
+  position: absolute;
+  top: 0;
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  transform: translateX(-50%);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.line__tooltip--start {
+  transform: none;
+}
+
+.line__tooltip--end {
+  transform: translateX(-100%);
+}
+
+.line__tooltip--below {
+  top: auto;
+  bottom: 0;
+}
+
+.line__tooltip-title {
+  font-size: var(--fs-xs);
+  color: var(--c-text-2);
+}
+
+.line__tooltip-amount {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.line__months {
+  position: relative;
+  grid-column: 2;
+  height: 14px;
+}
+
+.line__month-label {
+  position: absolute;
+  transform: translateX(-50%);
   font-size: 0.6875rem;
+  line-height: 1;
   color: var(--c-text-3);
+  white-space: nowrap;
 }
 
 .line__note {
