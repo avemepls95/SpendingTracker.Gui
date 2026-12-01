@@ -37,7 +37,7 @@
         type="text"
         placeholder="Например, Франция"
         autocomplete="off"
-        [readOnly]="isSystem"
+        [disabled]="isSystem"
         [value]="name()"
         (input)="onName($event)"
       />
@@ -49,112 +49,127 @@
       }
     </div>
 
-    <div class="field">
-      <label class="field__label" for="tag-group">Группа</label>
-      <input
-        id="tag-group"
-        class="field__control"
-        type="text"
-        placeholder="Необязательно"
-        autocomplete="off"
-        [value]="group()"
-        (input)="onGroup($event)"
-      />
-      @if (groupSuggestions().length > 0) {
-        <div class="suggestions">
-          @for (suggestion of groupSuggestions(); track suggestion) {
+    @if (!isSystem || group()) {
+      <div class="field">
+        <label class="field__label" for="tag-group">Группа</label>
+        <input
+          id="tag-group"
+          class="field__control"
+          type="text"
+          placeholder="Необязательно"
+          autocomplete="off"
+          [disabled]="isSystem"
+          [value]="group()"
+          (input)="onGroup($event)"
+        />
+        @if (!isSystem) {
+          @if (groupSuggestions().length > 0) {
+            <div class="suggestions">
+              @for (suggestion of groupSuggestions(); track suggestion) {
+                <button
+                  type="button"
+                  class="chip"
+                  [class.chip--selected]="isGroupPicked(suggestion)"
+                  [attr.aria-pressed]="isGroupPicked(suggestion)"
+                  (click)="pickGroup(suggestion)"
+                >
+                  {{ suggestion }}
+                </button>
+              }
+            </div>
+          }
+          <p class="hint">
+            Группа выделяет в аналитике отдельный разрез, например места, поездки или
+            характер расхода.
+          </p>
+        }
+      </div>
+    }
+
+    @if (!isSystem || parentTitle()) {
+      <div class="field">
+        <span class="field__label">Входит в</span>
+        <div class="chips">
+          @if (parentTitle(); as parent) {
+            <span class="chip chips__chip">
+              {{ parent }}
+              @if (!isSystem) {
+                <button
+                  type="button"
+                  class="chips__remove"
+                  [attr.aria-label]="'Убрать из тега ' + parent"
+                  [disabled]="isSaving()"
+                  (click)="clearParent()"
+                >
+                  <app-icon name="close" />
+                </button>
+              }
+            </span>
+          } @else {
             <button
               type="button"
-              class="chip"
-              [class.chip--selected]="isGroupPicked(suggestion)"
-              [attr.aria-pressed]="isGroupPicked(suggestion)"
-              (click)="pickGroup(suggestion)"
+              class="chip chips__add"
+              [disabled]="isSaving()"
+              (click)="pickParent()"
             >
-              {{ suggestion }}
+              <app-icon name="plus" />
+              Выбрать тег
             </button>
           }
         </div>
-      }
-      <p class="hint">
-        Группа выделяет в аналитике отдельный разрез, например места, поездки или
-        характер расхода.
-      </p>
-    </div>
+        <p class="hint">Траты с этим тегом получают и выбранный тег.</p>
+      </div>
+    }
 
-    <div class="field">
-      <span class="field__label">Входит в</span>
-      <div class="chips">
-        @if (parentTitle(); as parent) {
-          <span class="chip chips__chip">
-            {{ parent }}
+    @if (!isSystem || currencyIds().length > 0) {
+      <div class="field">
+        <span class="field__label">Валюты</span>
+        <div class="chips">
+          @for (currency of selectedCurrencies(); track currency.id) {
+            <span class="chip chips__chip">
+              @if (flagUrl(currency); as url) {
+                <img
+                  class="currency-flag"
+                  appHideOnError
+                  [src]="url"
+                  width="16"
+                  height="12"
+                  alt=""
+                />
+              }
+              {{ currency.code }}
+              @if (!isSystem) {
+                <button
+                  type="button"
+                  class="chips__remove"
+                  [attr.aria-label]="'Убрать валюту ' + currency.code"
+                  [disabled]="isSaving()"
+                  (click)="removeCurrency(currency.id)"
+                >
+                  <app-icon name="close" />
+                </button>
+              }
+            </span>
+          }
+
+          @if (!isSystem) {
             <button
               type="button"
-              class="chips__remove"
-              [attr.aria-label]="'Убрать из тега ' + parent"
+              class="chip chips__add"
+              aria-label="Добавить валюту"
               [disabled]="isSaving()"
-              (click)="clearParent()"
+              (click)="pickCurrency()"
             >
-              <app-icon name="close" />
+              <app-icon name="plus" />
+              Добавить
             </button>
-          </span>
-        } @else {
-          <button
-            type="button"
-            class="chip chips__add"
-            [disabled]="isSaving()"
-            (click)="pickParent()"
-          >
-            <app-icon name="plus" />
-            Выбрать тег
-          </button>
-        }
+          }
+        </div>
+        <p class="hint">
+          Тег ставится на все траты в этих валютах, прошлые и новые.
+        </p>
       </div>
-      <p class="hint">Траты с этим тегом получают и выбранный тег.</p>
-    </div>
-
-    <div class="field">
-      <span class="field__label">Валюты</span>
-      <div class="chips">
-        @for (currency of selectedCurrencies(); track currency.id) {
-          <span class="chip chips__chip">
-            @if (flagUrl(currency); as url) {
-              <img
-                class="currency-flag"
-                appHideOnError
-                [src]="url"
-                width="16"
-                height="12"
-                alt=""
-              />
-            }
-            {{ currency.code }}
-            <button
-              type="button"
-              class="chips__remove"
-              [attr.aria-label]="'Убрать валюту ' + currency.code"
-              [disabled]="isSaving()"
-              (click)="removeCurrency(currency.id)"
-            >
-              <app-icon name="close" />
-            </button>
-          </span>
-        }
-
-        <button
-          type="button"
-          class="chip chips__add"
-          aria-label="Добавить валюту"
-          [disabled]="isSaving()"
-          (click)="pickCurrency()"
-        >
-          <app-icon name="plus" />
-          Добавить
-        </button>
-      </div>
-      <p class="hint">
-        Тег ставится на все траты в этих валютах, прошлые и новые.
-      </p>
-    </div>
+    }
 
     <div class="field">
       <span class="field__label">Перенос</span>
@@ -170,17 +185,19 @@
           type="checkbox"
           role="switch"
           [checked]="spreads()"
-          [disabled]="isSaving()"
+          [disabled]="isSaving() || isSystem"
           (change)="onSpreads($event)"
         />
       </label>
     </div>
   </div>
 
-  <div class="sheet__footer">
-    <button type="button" class="btn btn--secondary" (click)="close()">Отмена</button>
-    <button type="button" class="btn btn--primary" [disabled]="!canSave()" (click)="save()">
-      {{ isSaving() ? 'Сохраняем…' : 'Сохранить' }}
-    </button>
-  </div>
+  @if (!isSystem) {
+    <div class="sheet__footer">
+      <button type="button" class="btn btn--secondary" (click)="close()">Отмена</button>
+      <button type="button" class="btn btn--primary" [disabled]="!canSave()" (click)="save()">
+        {{ isSaving() ? 'Сохраняем…' : 'Сохранить' }}
+      </button>
+    </div>
+  }
 </div>

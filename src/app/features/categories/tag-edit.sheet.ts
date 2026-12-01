@@ -44,8 +44,9 @@ export class TagEditSheet {
 
   protected readonly isEdit = this.existing !== null;
 
-  /** Системный тег нельзя переименовать или удалить. */
+  /** Системный тег открывается только для просмотра, потому что сервер отклоняет его правку и удаление. */
   protected readonly isSystem = (this.existing?.systemKind ?? null) !== null;
+
   protected readonly title = this.isEdit ? 'Тег' : 'Новый тег';
 
   /**
