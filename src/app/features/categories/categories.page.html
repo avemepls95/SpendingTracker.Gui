@@ -207,7 +207,12 @@
                   <div class="panel__row tag-row">
                     <button type="button" class="tag-row__button" (click)="editTag(tag)">
                       <app-icon class="category__icon" name="tag" />
-                      <span class="category__title truncate">{{ tag.title }}</span>
+                      <span class="category__main">
+                        <span class="category__title truncate">{{ tag.title }}</span>
+                        @if (parentTitleByTag().get(tag.id); as parent) {
+                          <span class="tag-row__parent truncate">в «{{ parent }}»</span>
+                        }
+                      </span>
                       <app-icon class="category__chevron" name="chevron-right" />
                     </button>
 

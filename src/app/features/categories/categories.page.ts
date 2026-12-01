@@ -98,6 +98,17 @@ export class CategoriesPage {
     this.rows().some((row) => row.isExpanded),
   );
 
+  /** Название родителя вложенного тега для подписи в списке. */
+  protected readonly parentTitleByTag = computed(() => {
+    const titleById = new Map(this.tags().map((tag) => [tag.id, tag.title]));
+
+    return new Map(
+      this.tags()
+        .filter((tag) => tag.parentId !== null)
+        .map((tag) => [tag.id, titleById.get(tag.parentId!) ?? null]),
+    );
+  });
+
   protected readonly tagGroups = computed<readonly TagGroup[]>(() =>
     groupTags(this.tags(), this.groupTitles()),
   );
@@ -161,7 +172,7 @@ export class CategoriesPage {
         this.openCategorySheet({ mode: 'create' });
         return;
       case 'tags':
-        this.openTagSheet({ mode: 'create' });
+        this.openTagSheet({ mode: 'create', tags: this.tags() });
         return;
       // Записи словаря заводит система, запоминая решения человека. Кнопка в
       // этом разделе скрыта, но полагаться на шаблон в вопросе «что создаём»
@@ -192,7 +203,7 @@ export class CategoriesPage {
   }
 
   protected editTag(tag: Tag): void {
-    this.openTagSheet({ mode: 'edit', tag });
+    this.openTagSheet({ mode: 'edit', tag, tags: this.tags() });
   }
 
   /**

@@ -12,7 +12,7 @@
     >
       <app-icon name="info" />
     </button>
-    @if (isEdit) {
+    @if (isEdit && !isSystem) {
       <button
         type="button"
         class="icon-btn icon-btn--danger"
@@ -37,11 +37,15 @@
         type="text"
         placeholder="Например, Франция"
         autocomplete="off"
+        [readOnly]="isSystem"
         [value]="name()"
         (input)="onName($event)"
       />
       @if (nameError(); as error) {
         <p class="field__error">{{ error }}</p>
+      }
+      @if (isSystem) {
+        <p class="hint">По этому тегу отчёт «По месяцам» отделяет регулярные траты.</p>
       }
     </div>
 
@@ -75,6 +79,37 @@
         Группа выделяет в аналитике отдельный разрез, например места, поездки или
         характер расхода.
       </p>
+    </div>
+
+    <div class="field">
+      <span class="field__label">Входит в</span>
+      <div class="chips">
+        @if (parentTitle(); as parent) {
+          <span class="chip chips__chip">
+            {{ parent }}
+            <button
+              type="button"
+              class="chips__remove"
+              [attr.aria-label]="'Убрать из тега ' + parent"
+              [disabled]="isSaving()"
+              (click)="clearParent()"
+            >
+              <app-icon name="close" />
+            </button>
+          </span>
+        } @else {
+          <button
+            type="button"
+            class="chip chips__add"
+            [disabled]="isSaving()"
+            (click)="pickParent()"
+          >
+            <app-icon name="plus" />
+            Выбрать тег
+          </button>
+        }
+      </div>
+      <p class="hint">Траты с этим тегом получают и выбранный тег.</p>
     </div>
 
     <div class="field">

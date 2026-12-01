@@ -52,6 +52,10 @@ export function describeErrorCode(code: string, data: unknown): string | null {
       return 'Группа не найдена';
     case 'CurrencyDoesNotExist':
       return 'Валюта не найдена';
+    case 'SystemTagIsProtected':
+      return 'Этот тег нельзя переименовать или удалить';
+    case 'TagParentCycle':
+      return 'Тег нельзя вложить в самого себя или в свой вложенный тег';
     // Причину не угадываем: тем же кодом отвечают счёт, категория и настройки,
     // а дескриптор ловит вообще любой KeyNotFoundException сервера.
     case 'KeyNotFound':

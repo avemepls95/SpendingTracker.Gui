@@ -11,14 +11,16 @@ import { CurrenciesStore } from '../../domain/stores/currencies.store';
 import { confirmAction } from '../../shared/ui/confirm.dialog';
 import { CurrencyPickerData, CurrencyPickerSheet } from '../../shared/ui/currency-picker.sheet';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { TagPickerData, TagPickerResult, TagPickerSheet } from '../../shared/ui/tag-picker.sheet';
 import { HideOnErrorDirective } from '../../shared/util/hide-on-error.directive';
 import { SwipeToCloseDirective } from '../../shared/util/swipe-to-close.directive';
 import { normalizeGroupTitle } from '../../shared/util/tag-group.util';
 import { MarkupGuideData, MarkupGuideSheet } from '../help/markup-guide.sheet';
 
+/** tags - все теги владельца: из них выбирается родитель и берётся его название. */
 export type TagEditData =
-  | { readonly mode: 'create' }
-  | { readonly mode: 'edit'; readonly tag: Tag };
+  | { readonly mode: 'create'; readonly tags: readonly Tag[] }
+  | { readonly mode: 'edit'; readonly tag: Tag; readonly tags: readonly Tag[] };
 
 export type TagEditResult = { readonly kind: 'changed' };
 
@@ -41,6 +43,9 @@ export class TagEditSheet {
   private readonly existing = this.data.mode === 'edit' ? this.data.tag : null;
 
   protected readonly isEdit = this.existing !== null;
+
+  /** Системный тег нельзя переименовать или удалить. */
+  protected readonly isSystem = (this.existing?.systemKind ?? null) !== null;
   protected readonly title = this.isEdit ? 'Тег' : 'Новый тег';
 
   /**
@@ -59,6 +64,14 @@ export class TagEditSheet {
   protected readonly spreads = signal(this.existing?.spreadsByDescription ?? false);
 
   protected readonly currencyIds = signal<readonly string[]>(this.existing?.currencyIds ?? []);
+
+  protected readonly parentId = signal<string | null>(this.existing?.parentId ?? null);
+
+  protected readonly parentTitle = computed(() => {
+    const parentId = this.parentId();
+
+    return this.data.tags.find((tag) => tag.id === parentId)?.title ?? null;
+  });
 
   /**
    * Выбранные валюты в виде для показа.
@@ -130,6 +143,29 @@ export class TagEditSheet {
     this.currencyIds.update((ids) => ids.filter((current) => current !== id));
   }
 
+  /** Сам тег и вложенные в него родителем стать не могут: получился бы цикл. */
+  protected pickParent(): void {
+    const excludedIds = this.existing
+      ? [this.existing.id, ...descendantIds(this.data.tags, this.existing.id)]
+      : [];
+
+    this.sheets
+      .openSheet<TagPickerResult, TagPickerData>(
+        TagPickerSheet,
+        { excludedIds, allowCreate: false },
+        { ariaLabel: 'Тег, в который входит этот' },
+      )
+      .closed.subscribe((result) => {
+        if (result?.kind === 'existing') {
+          this.parentId.set(result.tag.id);
+        }
+      });
+  }
+
+  protected clearParent(): void {
+    this.parentId.set(null);
+  }
+
   protected openGuide(): void {
     this.sheets.openSheet<void, MarkupGuideData>(
       MarkupGuideSheet,
@@ -190,10 +226,18 @@ export class TagEditSheet {
 
     const spreadsByDescription = this.spreads();
     const currencyIds = this.currencyIds();
+    const parentId = this.parentId();
 
     const request = this.existing
-      ? this.api.updateTag({ id: this.existing.id, title, group, spreadsByDescription, currencyIds })
-      : this.api.createTag(title, group, spreadsByDescription, currencyIds);
+      ? this.api.updateTag({
+          id: this.existing.id,
+          title,
+          group,
+          spreadsByDescription,
+          currencyIds,
+          parentId,
+        })
+      : this.api.createTag(title, group, spreadsByDescription, currencyIds, parentId);
 
     request.subscribe({
       next: () => {
@@ -235,4 +279,23 @@ export class TagEditSheet {
   protected close(): void {
     this.dialogRef.close();
   }
+}
+
+/** Все теги, вложенные в rootId на любой глубине. */
+function descendantIds(tags: readonly Tag[], rootId: string): string[] {
+  const result: string[] = [];
+  const pending = [rootId];
+
+  while (pending.length > 0) {
+    const parentId = pending.pop();
+
+    for (const tag of tags) {
+      if (tag.parentId === parentId && !result.includes(tag.id)) {
+        result.push(tag.id);
+        pending.push(tag.id);
+      }
+    }
+  }
+
+  return result;
 }

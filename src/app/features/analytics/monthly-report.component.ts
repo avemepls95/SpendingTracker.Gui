@@ -9,22 +9,14 @@ import {
 } from '@angular/core';
 
 import { SheetService } from '../../core/ui/sheet.service';
-import { ToastService } from '../../core/ui/toast.service';
 import { SpendingApiService } from '../../domain/api/spending-api.service';
 import {
   MonthlyAnalytics,
   MonthlyAnalyticsExtremum,
   MonthlyAnalyticsSummary,
-  Tag,
 } from '../../domain/models/models';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
-import { IconComponent } from '../../shared/ui/icon.component';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
-import {
-  TagPickerData,
-  TagPickerResult,
-  TagPickerSheet,
-} from '../../shared/ui/tag-picker.sheet';
 import { MonthDetailsData, MonthDetailsSheet } from './month-details.sheet';
 
 type Status = 'loading' | 'ready' | 'error';
@@ -92,8 +84,6 @@ export interface BreakdownRow {
   readonly width: number;
 }
 
-type TagFilterItem = Pick<Tag, 'id' | 'title'>;
-
 /** Заведомо ранняя граница для «всего времени»: сервер подрежет её по первой трате. */
 const EARLIEST_MONTH = new Date(2000, 0, 1);
 
@@ -143,7 +133,7 @@ const MONTH_FULL_LABELS = [
 @Component({
   selector: 'app-monthly-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EmptyStateComponent, IconComponent, MoneyPipe],
+  imports: [EmptyStateComponent, MoneyPipe],
   templateUrl: './monthly-report.component.html',
   styleUrl: './monthly-report.component.scss',
   host: {
@@ -154,7 +144,6 @@ const MONTH_FULL_LABELS = [
 export class MonthlyReportComponent {
   private readonly api = inject(SpendingApiService);
   private readonly sheets = inject(SheetService);
-  private readonly toast = inject(ToastService);
 
   readonly currencyId = input.required<string>();
   readonly currencyCode = input<string>('');
@@ -165,15 +154,6 @@ export class MonthlyReportComponent {
   protected readonly status = signal<Status>('loading');
   protected readonly range = signal<MonthlyRange>('year');
   protected readonly analytics = signal<MonthlyAnalytics | null>(null);
-
-  /**
-   * Теги с признаком регулярности. Достаточно любого из них. Набор хранит
-   * сервер, отчёт считает по нему сам.
-   */
-  protected readonly regularTags = signal<readonly TagFilterItem[]>([]);
-
-  /** Растёт после каждого сохранённого изменения набора и перезапускает отчёт. */
-  private readonly regularTagsRevision = signal(0);
 
   /** Отсекает ответ на устаревший запрос при быстрой смене периода. */
   private generation = 0;
@@ -321,12 +301,9 @@ export class MonthlyReportComponent {
       const currencyId = this.currencyId();
       const range = this.range();
       const tagIds = this.tagIds();
-      this.regularTagsRevision();
 
       this.load(currencyId, range, tagIds);
     });
-
-    this.loadRegularTags();
   }
 
   protected selectRange(range: MonthlyRange): void {
@@ -359,57 +336,8 @@ export class MonthlyReportComponent {
     );
   }
 
-  protected addRegularTag(): void {
-    this.sheets
-      .openSheet<TagPickerResult, TagPickerData>(
-        TagPickerSheet,
-        { excludedIds: this.regularTags().map((tag) => tag.id), allowCreate: false },
-        { ariaLabel: 'Тег регулярных трат' },
-      )
-      .closed.subscribe((result) => {
-        // Новый тег здесь бесполезен: под ним ещё нет ни одной траты, а значит
-        // и регулярным он ничего не сделает.
-        if (result?.kind !== 'existing') {
-          return;
-        }
-
-        this.setRegular(result.tag, true);
-      });
-  }
-
-  protected removeRegularTag(tag: TagFilterItem): void {
-    this.setRegular(tag, false);
-  }
-
   protected retry(): void {
     this.load(this.currencyId(), this.range(), this.tagIds());
-  }
-
-  private loadRegularTags(): void {
-    this.api.getTags().subscribe({
-      next: (tags) => this.regularTags.set(tags.filter((tag) => tag.marksRegular)),
-      error: () => this.toast.error('Не удалось загрузить теги регулярных трат'),
-    });
-  }
-
-  /**
-   * Чип меняется сразу, а отчёт перезагружается после ответа сервера. При
-   * ошибке откатывается только этот тег, потому что за время запроса набор мог
-   * поменяться ещё раз.
-   */
-  private setRegular(tag: TagFilterItem, isSet: boolean): void {
-    const without = (items: readonly TagFilterItem[]): readonly TagFilterItem[] =>
-      items.filter((item) => item.id !== tag.id);
-
-    this.regularTags.update((current) => (isSet ? [...without(current), tag] : without(current)));
-
-    this.api.setTagRegular(tag.id, isSet).subscribe({
-      next: () => this.regularTagsRevision.update((value) => value + 1),
-      error: () => {
-        this.regularTags.update((current) => (isSet ? without(current) : [...without(current), tag]));
-        this.toast.error('Не удалось сохранить изменения');
-      },
-    });
   }
 
   private load(currencyId: string, range: MonthlyRange, tagIds: readonly string[]): void {

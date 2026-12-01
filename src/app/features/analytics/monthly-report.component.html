@@ -12,29 +12,6 @@
   }
 </div>
 
-<div class="regular-tags">
-  <span class="regular-tags__label">Считать регулярными</span>
-
-  @for (tag of regularTags(); track tag.id) {
-    <span class="chip chip--selected regular-tags__chip">
-      {{ tag.title }}
-      <button
-        type="button"
-        class="regular-tags__remove"
-        [attr.aria-label]="'Убрать тег регулярности ' + tag.title"
-        (click)="removeRegularTag(tag)"
-      >
-        <app-icon name="close" />
-      </button>
-    </span>
-  }
-
-  <button type="button" class="chip regular-tags__add" (click)="addRegularTag()">
-    <app-icon name="plus" />
-    Тег
-  </button>
-</div>
-
 @switch (status()) {
   @case ('loading') {
     <div class="content" aria-busy="true">
@@ -136,6 +113,7 @@
             </span>
             <span class="legend__count">{{ months().length }} мес.</span>
           </div>
+          <p class="hint">Регулярные - траты по расписанию и с тегом «Регулярные расходы».</p>
         </section>
 
         <section class="summary-card">

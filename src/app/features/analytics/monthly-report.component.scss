@@ -1,4 +1,4 @@
-// Ряды управления держат ту же колонку, что и отчёт: он ограничен
+// Ряд управления держит ту же колонку, что и отчёт: он ограничен
 // --content-max и центрирован, иначе чипы уезжают к краю экрана.
 .ranges {
   display: flex;
@@ -10,52 +10,6 @@
   .chip {
     flex: none;
   }
-}
-
-.regular-tags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: 0 var(--sp-4) var(--sp-3);
-}
-
-.regular-tags__label {
-  font-size: var(--fs-xs);
-  color: var(--c-text-2);
-}
-
-.regular-tags__chip {
-  padding-right: var(--sp-1);
-}
-
-.regular-tags__remove {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--r-full);
-  color: inherit;
-  --icon-size: 12px;
-
-  // Видимая кнопка мельче минимальной площади касания, поэтому цель
-  // расширяется псевдоэлементом, а не размером самой кнопки.
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 50% auto auto 50%;
-    width: var(--tap-min);
-    height: var(--tap-min);
-    transform: translate(-50%, -50%);
-  }
-}
-
-.regular-tags__add {
-  --icon-size: 14px;
 }
 
 .content {

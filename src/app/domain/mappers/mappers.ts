@@ -90,7 +90,8 @@ export function toTag(dto: TagDto): Tag {
     // молча исказит аналитику по тегам.
     spreadsByDescription: dto.spreadsByDescription === true,
     currencyIds: dto.currencyIds ?? [],
-    marksRegular: dto.marksRegular === true,
+    systemKind: dto.systemKind === 'Regular' ? 'Regular' : null,
+    parentId: dto.parentId ?? null,
   };
 }
 

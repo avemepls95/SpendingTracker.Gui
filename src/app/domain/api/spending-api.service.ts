@@ -277,12 +277,14 @@ export class SpendingApiService {
     group: string | null = null,
     spreadsByDescription = false,
     currencyIds: readonly string[] = [],
+    parentId: string | null = null,
   ): Observable<unknown> {
     return this.http.post(this.url('v1/tag/create'), {
       title,
       group,
       spreadsByDescription,
       currencyIds,
+      parentId,
     });
   }
 
@@ -292,8 +294,8 @@ export class SpendingApiService {
    * Признак переноса объявлен обязательным намеренно: команда пишет его как
    * есть, и запрос без поля выключил бы перенос там, где он был включён.
    *
-   * Валюты обязательны тоже: редактор отправляет форму целиком, а запрос без
-   * поля оставил бы на сервере прежний набор.
+   * Валюты и родитель обязательны тоже: редактор отправляет форму целиком, а
+   * запрос без поля оставил бы на сервере прежнее значение.
    */
   updateTag(tag: {
     id: string;
@@ -301,17 +303,15 @@ export class SpendingApiService {
     group: string | null;
     spreadsByDescription: boolean;
     currencyIds: readonly string[];
+    parentId: string | null;
   }): Observable<unknown> {
-    return this.http.post(this.url('v1/tag/update'), tag);
+    const { parentId, ...fields } = tag;
+
+    return this.http.post(this.url('v1/tag/update'), { ...fields, parentChange: { parentId } });
   }
 
   deleteTag(id: string): Observable<unknown> {
     return this.http.post(this.url('v1/tag/delete'), { id });
-  }
-
-  /** Ставит или снимает признак «траты с тегом регулярные». */
-  setTagRegular(tagId: string, isSet: boolean): Observable<unknown> {
-    return this.http.post(this.url('v1/tag/set-regular'), { tagId, isSet });
   }
 
   // ------------------------------------------------------------ группы тегов

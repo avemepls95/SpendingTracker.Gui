@@ -147,6 +147,11 @@
   font-weight: var(--fw-medium);
 }
 
+.tag-row__parent {
+  font-size: var(--fs-xs);
+  color: var(--c-text-2);
+}
+
 .category__tags {
   display: flex;
   flex-wrap: wrap;
