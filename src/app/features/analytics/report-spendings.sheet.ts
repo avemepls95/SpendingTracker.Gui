@@ -2,7 +2,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 
 import { SpendingApiService } from '../../domain/api/spending-api.service';
-import { Spending } from '../../domain/models/models';
+import { Spending, SpendingRegularity } from '../../domain/models/models';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
@@ -20,6 +20,8 @@ export interface ReportSpendingsData {
   readonly dateTo: Date;
   readonly targetCurrencyId: string;
   readonly currencyCode: string;
+  /** Срез по регулярности из шторки месяца. null или отсутствие - все траты. */
+  readonly regularity?: SpendingRegularity | null;
 }
 
 /** Траты за строкой отчёта: категории или тега за период отчёта. */
@@ -97,6 +99,7 @@ export class ReportSpendingsSheet {
         dateFrom: this.data.dateFrom,
         dateTo: this.data.dateTo,
         targetCurrencyId: this.data.targetCurrencyId,
+        regularity: this.data.regularity,
       })
       .subscribe({
         next: (spendings) => {

@@ -47,6 +47,7 @@ import {
   MarkupsPage,
   MonthlyAnalytics,
   Spending,
+  SpendingRegularity,
   SpendingsPageResult,
   Tag,
   TagAnalytics,
@@ -87,6 +88,8 @@ export interface FilteredSpendingsQuery {
   readonly tagIds: readonly string[];
   readonly dateFrom: Date;
   readonly dateTo: Date;
+  /** Срез по регулярности. null или отсутствие - все траты. */
+  readonly regularity?: SpendingRegularity | null;
 }
 
 /**
@@ -169,6 +172,10 @@ export class SpendingApiService {
 
     for (const tagId of query.tagIds) {
       params = params.append('tagIds', tagId);
+    }
+
+    if (query.regularity) {
+      params = params.set('regularity', query.regularity);
     }
 
     return this.http
@@ -300,6 +307,11 @@ export class SpendingApiService {
 
   deleteTag(id: string): Observable<unknown> {
     return this.http.post(this.url('v1/tag/delete'), { id });
+  }
+
+  /** Ставит или снимает признак «траты с тегом регулярные». */
+  setTagRegular(tagId: string, isSet: boolean): Observable<unknown> {
+    return this.http.post(this.url('v1/tag/set-regular'), { tagId, isSet });
   }
 
   // ------------------------------------------------------------ группы тегов
@@ -509,16 +521,21 @@ export class SpendingApiService {
 
   // ------------------------------------------------------------ аналитика
 
+  /** @param regularity Срез по регулярности. null - все траты. */
   getCategoriesAnalytics(
     dateFrom: Date,
     dateTo: Date,
     targetCurrencyId: string,
     tagIds: readonly string[] = [],
+    regularity: SpendingRegularity | null = null,
   ): Observable<CategoryAnalytics> {
+    let params = this.analyticsParams(dateFrom, dateTo, targetCurrencyId, tagIds);
+    if (regularity) {
+      params = params.set('regularity', regularity);
+    }
+
     return this.http
-      .get<CategoryAnalyticsDto>(this.url('v1/analytics/by-date-range'), {
-        params: this.analyticsParams(dateFrom, dateTo, targetCurrencyId, tagIds),
-      })
+      .get<CategoryAnalyticsDto>(this.url('v1/analytics/by-date-range'), { params })
       .pipe(map(toCategoryAnalytics));
   }
 
@@ -548,7 +565,6 @@ export class SpendingApiService {
     monthTo: Date,
     targetCurrencyId: string,
     tagIds: readonly string[] = [],
-    regularTagIds: readonly string[] = [],
   ): Observable<MonthlyAnalytics> {
     let params = new HttpParams()
       .set('monthFrom', formatApiDate(monthFrom))
@@ -557,10 +573,6 @@ export class SpendingApiService {
 
     for (const tagId of tagIds) {
       params = params.append('tagIds', tagId);
-    }
-
-    for (const tagId of regularTagIds) {
-      params = params.append('regularTagIds', tagId);
     }
 
     return this.http

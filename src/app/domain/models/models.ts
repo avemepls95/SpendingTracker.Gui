@@ -28,7 +28,17 @@ export interface Tag {
    * ответов - траты, категории, расписания, словаря - набор пуст.
    */
   readonly currencyIds: readonly string[];
+  /**
+   * Траты с тегом считаются регулярными в отчёте по месяцам.
+   *
+   * Сервер присылает признак только в списке тегов владельца; у тегов из
+   * остальных ответов он false.
+   */
+  readonly marksRegular: boolean;
 }
+
+/** Срез трат по регулярности. */
+export type SpendingRegularity = 'Regular' | 'OneTime';
 
 /**
  * Группа тегов владельца.

@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 
 import { SheetService } from '../../core/ui/sheet.service';
+import { ToastService } from '../../core/ui/toast.service';
 import { SpendingApiService } from '../../domain/api/spending-api.service';
 import {
   MonthlyAnalytics,
@@ -153,6 +154,7 @@ const MONTH_FULL_LABELS = [
 export class MonthlyReportComponent {
   private readonly api = inject(SpendingApiService);
   private readonly sheets = inject(SheetService);
+  private readonly toast = inject(ToastService);
 
   readonly currencyId = input.required<string>();
   readonly currencyCode = input<string>('');
@@ -164,8 +166,14 @@ export class MonthlyReportComponent {
   protected readonly range = signal<MonthlyRange>('year');
   protected readonly analytics = signal<MonthlyAnalytics | null>(null);
 
-  /** Теги, по которым трата считается регулярной. Достаточно любого из них. */
+  /**
+   * Теги с признаком регулярности. Достаточно любого из них. Набор хранит
+   * сервер, отчёт считает по нему сам.
+   */
   protected readonly regularTags = signal<readonly TagFilterItem[]>([]);
+
+  /** Растёт после каждого сохранённого изменения набора и перезапускает отчёт. */
+  private readonly regularTagsRevision = signal(0);
 
   /** Отсекает ответ на устаревший запрос при быстрой смене периода. */
   private generation = 0;
@@ -313,10 +321,12 @@ export class MonthlyReportComponent {
       const currencyId = this.currencyId();
       const range = this.range();
       const tagIds = this.tagIds();
-      const regularTagIds = this.regularTags().map((tag) => tag.id);
+      this.regularTagsRevision();
 
-      this.load(currencyId, range, tagIds, regularTagIds);
+      this.load(currencyId, range, tagIds);
     });
+
+    this.loadRegularTags();
   }
 
   protected selectRange(range: MonthlyRange): void {
@@ -363,29 +373,46 @@ export class MonthlyReportComponent {
           return;
         }
 
-        this.regularTags.update((current) => [...current, result.tag]);
+        this.setRegular(result.tag, true);
       });
   }
 
   protected removeRegularTag(tag: TagFilterItem): void {
-    this.regularTags.update((current) => current.filter((item) => item.id !== tag.id));
+    this.setRegular(tag, false);
   }
 
   protected retry(): void {
-    this.load(
-      this.currencyId(),
-      this.range(),
-      this.tagIds(),
-      this.regularTags().map((tag) => tag.id),
-    );
+    this.load(this.currencyId(), this.range(), this.tagIds());
   }
 
-  private load(
-    currencyId: string,
-    range: MonthlyRange,
-    tagIds: readonly string[],
-    regularTagIds: readonly string[],
-  ): void {
+  private loadRegularTags(): void {
+    this.api.getTags().subscribe({
+      next: (tags) => this.regularTags.set(tags.filter((tag) => tag.marksRegular)),
+      error: () => this.toast.error('Не удалось загрузить теги регулярных трат'),
+    });
+  }
+
+  /**
+   * Чип меняется сразу, а отчёт перезагружается после ответа сервера. При
+   * ошибке откатывается только этот тег, потому что за время запроса набор мог
+   * поменяться ещё раз.
+   */
+  private setRegular(tag: TagFilterItem, isSet: boolean): void {
+    const without = (items: readonly TagFilterItem[]): readonly TagFilterItem[] =>
+      items.filter((item) => item.id !== tag.id);
+
+    this.regularTags.update((current) => (isSet ? [...without(current), tag] : without(current)));
+
+    this.api.setTagRegular(tag.id, isSet).subscribe({
+      next: () => this.regularTagsRevision.update((value) => value + 1),
+      error: () => {
+        this.regularTags.update((current) => (isSet ? without(current) : [...without(current), tag]));
+        this.toast.error('Не удалось сохранить изменения');
+      },
+    });
+  }
+
+  private load(currencyId: string, range: MonthlyRange, tagIds: readonly string[]): void {
     this.status.set('loading');
 
     const generation = ++this.generation;
@@ -393,7 +420,7 @@ export class MonthlyReportComponent {
     const { from, to } = monthRange(range);
 
     this.api
-      .getMonthlyAnalytics(from, to, currencyId, tagIds, regularTagIds)
+      .getMonthlyAnalytics(from, to, currencyId, tagIds)
       .subscribe({
         next: (analytics) => {
           if (isStale()) {

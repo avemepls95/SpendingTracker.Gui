@@ -16,6 +16,8 @@ export interface TagDto {
   readonly spreadsByDescription?: boolean | null;
   /** Валюты, чьи траты несут тег. Приходит только в списке тегов. */
   readonly currencyIds?: readonly string[] | null;
+  /** Траты с тегом регулярные. Приходит только в списке тегов. */
+  readonly marksRegular?: boolean | null;
 }
 
 /** Группа тегов владельца: и заполненная, и заведённая пустой. */

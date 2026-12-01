@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 
 import { SheetService } from '../../core/ui/sheet.service';
 import { SpendingApiService } from '../../domain/api/spending-api.service';
-import { CategoryAnalyticsItem } from '../../domain/models/models';
+import { CategoryAnalyticsItem, SpendingRegularity } from '../../domain/models/models';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
@@ -94,7 +94,23 @@ interface CategoryRow {
           </div>
         </div>
 
-        @if (isLoading()) {
+        <div class="slices" role="group" aria-label="Какие траты показать">
+          @for (slice of slices; track slice.label) {
+            <button
+              type="button"
+              class="chip"
+              [class.chip--selected]="regularity() === slice.id"
+              [attr.aria-pressed]="regularity() === slice.id"
+              (click)="selectSlice(slice.id)"
+            >
+              {{ slice.label }}
+            </button>
+          }
+        </div>
+
+        @if (sliceEmptyTitle(); as title) {
+          <app-empty-state icon="folder" [title]="title" hint="В этом месяце таких трат не было." />
+        } @else if (isLoading()) {
           <div class="panel panel--bordered" aria-busy="true">
             @for (row of [1, 2, 3, 4]; track row) {
               <div class="panel__row">
@@ -156,6 +172,46 @@ export class MonthDetailsSheet {
   protected readonly hasError = signal(false);
   private readonly categories = signal<readonly CategoryAnalyticsItem[]>([]);
 
+  /** Срез по регулярности. null - все траты месяца. */
+  protected readonly regularity = signal<SpendingRegularity | null>(null);
+
+  protected readonly slices: readonly { id: SpendingRegularity | null; label: string }[] = [
+    { id: null, label: 'Все' },
+    { id: 'Regular', label: 'Регулярные' },
+    { id: 'OneTime', label: 'Разовые' },
+  ];
+
+  /** Сумма среза: от неё считаются доли и строка «Без категории». */
+  protected readonly sliceTotal = computed(() => {
+    switch (this.regularity()) {
+      case 'Regular':
+        return this.data.regularAmount;
+      case 'OneTime':
+        return this.data.oneTimeAmount;
+      default:
+        return this.data.totalAmount;
+    }
+  });
+
+  /** Заголовок пустого среза. null - срез не пуст либо выбраны все траты. */
+  protected readonly sliceEmptyTitle = computed<string | null>(() => {
+    if (this.sliceTotal() >= MIN_VISIBLE_AMOUNT) {
+      return null;
+    }
+
+    switch (this.regularity()) {
+      case 'Regular':
+        return 'Регулярных трат нет';
+      case 'OneTime':
+        return 'Разовых трат нет';
+      default:
+        return null;
+    }
+  });
+
+  /** Отсекает ответ на устаревший срез при быстром переключении. */
+  private generation = 0;
+
   /**
    * Насколько месяц дороже обычного, в процентах от медианы ряда.
    *
@@ -175,7 +231,7 @@ export class MonthDetailsSheet {
   });
 
   protected readonly rows = computed<readonly CategoryRow[]>(() => {
-    const total = this.data.totalAmount;
+    const total = this.sliceTotal();
     const visible = this.categories()
       .filter((item) => item.amount >= MIN_VISIBLE_AMOUNT)
       .sort((left, right) => right.amount - left.amount);
@@ -188,7 +244,7 @@ export class MonthDetailsSheet {
       share: share(item.amount, total),
     }));
 
-    // Итог месяца считает все траты, а дерево категорий - только разнесённые.
+    // Итог среза считает все его траты, а дерево категорий - только разнесённые.
     // Без этой строки список не сходился бы с суммой в шапке, и разница
     // выглядела бы как ошибка подсчёта.
     const uncategorized = total - visible.reduce((sum, item) => sum + item.amount, 0);
@@ -213,25 +269,46 @@ export class MonthDetailsSheet {
     this.isLoading.set(true);
     this.hasError.set(false);
 
+    const generation = ++this.generation;
+    const isStale = (): boolean => generation !== this.generation;
+
     this.api
       .getCategoriesAnalytics(
         this.data.dateFrom,
         this.data.dateTo,
         this.data.targetCurrencyId,
         this.data.tagIds,
+        this.regularity(),
       )
       .subscribe({
         next: (analytics) => {
+          if (isStale()) {
+            return;
+          }
+
           this.categories.set(analytics.categories);
           this.isLoading.set(false);
         },
         error: () => {
+          if (isStale()) {
+            return;
+          }
+
           // Сбой запроса нельзя показывать как «трат без категории нет»:
           // пустой список - это утверждение о данных, а его тут нет.
           this.hasError.set(true);
           this.isLoading.set(false);
         },
       });
+  }
+
+  protected selectSlice(regularity: SpendingRegularity | null): void {
+    if (regularity === this.regularity()) {
+      return;
+    }
+
+    this.regularity.set(regularity);
+    this.load();
   }
 
   protected openCategory(row: CategoryRow): void {
@@ -250,6 +327,7 @@ export class MonthDetailsSheet {
         dateTo: this.data.dateTo,
         targetCurrencyId: this.data.targetCurrencyId,
         currencyCode: this.data.currencyCode,
+        regularity: this.regularity(),
       },
       { ariaLabel: `Траты категории ${row.title}` },
     );

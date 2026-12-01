@@ -24,6 +24,12 @@
   margin-bottom: var(--sp-4);
 }
 
+.slices {
+  display: flex;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+
 .fact {
   display: flex;
   flex: 1;
