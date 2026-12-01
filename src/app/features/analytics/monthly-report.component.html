@@ -199,6 +199,13 @@
                   </tr>
                 </tbody>
               }
+              <tfoot>
+                <tr class="breakdown__total">
+                  <th scope="row">Итого</th>
+                  <td class="breakdown__average amount">{{ breakdownTotal().averageAmount | money }}</td>
+                  <td class="breakdown__last amount">{{ breakdownTotal().lastMonthAmount | money }}</td>
+                </tr>
+              </tfoot>
             </table>
           </section>
         }

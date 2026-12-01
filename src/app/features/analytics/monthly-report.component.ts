@@ -284,6 +284,22 @@ export class MonthlyReportComponent {
     }));
   });
 
+  /**
+   * Итоги столбцов разбивки, в целых.
+   *
+   * Берутся из регулярного по ряду: в него входят и строки, скрытые из-за малого
+   * среднего, и копейки, которые срезает округление строк.
+   */
+  protected readonly breakdownTotal = computed(() => {
+    const data = this.analytics();
+    const last = data?.months[data.months.length - 1];
+
+    return {
+      averageAmount: Math.round(data?.regular.average ?? 0),
+      lastMonthAmount: Math.round(last?.regularAmount ?? 0),
+    };
+  });
+
   /** Заголовок столбца с суммами за последний месяц ряда. */
   protected readonly lastMonthLabel = computed(() => {
     const months = this.analytics()?.months ?? [];
