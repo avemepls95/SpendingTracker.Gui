@@ -1,0 +1,32 @@
+:host {
+  display: block;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.words {
+  resize: vertical;
+  line-height: var(--lh-normal);
+}
+
+.status {
+  margin-bottom: var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--c-text-2);
+}
+
+.note {
+  font-size: var(--fs-xs);
+  color: var(--c-text-2);
+  line-height: var(--lh-normal);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}

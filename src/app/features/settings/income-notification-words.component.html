@@ -1,0 +1,59 @@
+<h3 class="section-title">Слова в уведомлениях</h3>
+
+@switch (state()) {
+  @case ('failed') {
+    <p class="status">Не удалось загрузить слова</p>
+    <button type="button" class="btn btn--secondary btn--block" (click)="load()">Повторить</button>
+  }
+  @case ('ready') {
+    <div class="fields">
+      <div class="field">
+        <label class="field__label" for="income-stop-words">
+          Слова, при которых доход не записывается
+        </label>
+        <textarea
+          id="income-stop-words"
+          class="field__control words"
+          rows="6"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          [value]="stopText()"
+          [disabled]="isBusy()"
+          (input)="onStopText($event)"
+        ></textarea>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="income-balance-words">Слова перед остатком на счёте</label>
+        <textarea
+          id="income-balance-words"
+          class="field__control words"
+          rows="4"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          [value]="balanceText()"
+          [disabled]="isBusy()"
+          (input)="onBalanceText($event)"
+        ></textarea>
+      </div>
+
+      <p class="note">По одному слову в строке. Достаточно начала слова, например «списан».</p>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="btn btn--primary"
+          [disabled]="isBusy() || !isChanged()"
+          (click)="save()"
+        >
+          Сохранить
+        </button>
+        <button type="button" class="btn btn--secondary" [disabled]="isBusy()" (click)="reset()">
+          Вернуть исходные
+        </button>
+      </div>
+    </div>
+  }
+}

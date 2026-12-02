@@ -93,6 +93,11 @@ export interface CreatedAutomationTokenDto {
   readonly token: string;
 }
 
+export interface IncomeNotificationWordsDto {
+  readonly stopWords?: readonly string[] | null;
+  readonly balanceWords?: readonly string[] | null;
+}
+
 /** Запись словаря разметки: нормализованное описание и что оно означает. */
 export interface MarkupDto {
   readonly id: string;

@@ -53,17 +53,35 @@
   list-style: decimal;
 }
 
-.setup__details {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  margin-top: var(--sp-1);
-  padding-left: var(--sp-4);
-  list-style: disc;
+.setup__title {
+  margin-top: var(--sp-5);
 }
 
-.setup__url {
-  word-break: break-all;
+.setup__text {
+  margin-bottom: var(--sp-2);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-normal);
+}
+
+.setup__copy {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+
+  code {
+    word-break: break-all;
+  }
+}
+
+.setup__fields {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--sp-1) var(--sp-3);
+  margin: var(--sp-1) 0 0;
+
+  dd {
+    margin: 0;
+  }
 }
 
 .setup code {

@@ -1,5 +1,5 @@
 import { DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
 
 import { environment } from '../../../environments/environment';
 import { TelegramService } from '../../core/telegram/telegram.service';
@@ -10,12 +10,13 @@ import { confirmAction } from '../../shared/ui/confirm.dialog';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { closeOnDismiss } from '../../shared/util/dismiss.util';
 import { SwipeToCloseDirective } from '../../shared/util/swipe-to-close.directive';
+import { IncomeNotificationWordsComponent } from './income-notification-words.component';
 
 /** Токен для команд iPhone и инструкция по настройке команды. */
 @Component({
   selector: 'app-income-notifications-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, SwipeToCloseDirective],
+  imports: [IconComponent, IncomeNotificationWordsComponent, SwipeToCloseDirective],
   templateUrl: './income-notifications.sheet.html',
   styleUrl: './income-notifications.sheet.scss',
 })
@@ -31,6 +32,13 @@ export class IncomeNotificationsSheet {
     `${environment.spendingApi}v1/automation/income`,
     location.origin,
   ).toString();
+
+  protected readonly headerName = 'X-Automation-Token';
+
+  /** Поле, которое есть только в ответе о записанном доходе. */
+  protected readonly successWord = 'currencyCode';
+
+  private readonly words = viewChild(IncomeNotificationWordsComponent);
 
   /** День создания токена; null - токена нет, undefined - ещё не загружено. */
   protected readonly createdDate = signal<string | null | undefined>(undefined);
@@ -126,7 +134,7 @@ export class IncomeNotificationsSheet {
   }
 
   protected close(): void {
-    if (!this.isBusy()) {
+    if (!this.isBusy() && !this.words()?.isBusy()) {
       this.dialogRef.close();
     }
   }
