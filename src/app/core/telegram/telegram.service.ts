@@ -140,6 +140,15 @@ export class TelegramService {
     }
   }
 
+  /** Открывает ссылку в браузере. */
+  openLink(url: string): void {
+    if (this.webApp && this.isMiniApp) {
+      this.webApp.openLink(url);
+    } else {
+      this.document.defaultView?.open(url, '_blank', 'noopener');
+    }
+  }
+
   /**
    * Показывает системную кнопку «Назад» и вызывает обработчик по нажатию.
    * Возвращает функцию снятия подписки.

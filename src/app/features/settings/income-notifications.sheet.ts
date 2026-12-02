@@ -1,7 +1,6 @@
 import { DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
 
-import { environment } from '../../../environments/environment';
 import { TelegramService } from '../../core/telegram/telegram.service';
 import { SheetService } from '../../core/ui/sheet.service';
 import { ToastService } from '../../core/ui/toast.service';
@@ -11,6 +10,9 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { closeOnDismiss } from '../../shared/util/dismiss.util';
 import { SwipeToCloseDirective } from '../../shared/util/swipe-to-close.directive';
 import { IncomeNotificationWordsComponent } from './income-notification-words.component';
+
+/** Готовая команда. Адрес сервиса прописан внутри неё и указывает на прод. */
+const SHORTCUT_URL = 'https://www.icloud.com/shortcuts/5460eb95deb44cf18f0066d13f5c1936';
 
 /** Токен для команд iPhone и инструкция по настройке команды. */
 @Component({
@@ -26,17 +28,6 @@ export class IncomeNotificationsSheet {
   private readonly sheets = inject(SheetService);
   private readonly telegram = inject(TelegramService);
   private readonly toast = inject(ToastService);
-
-  /** Адрес для команды. В проде spendingApi относительный, а команде нужен полный. */
-  protected readonly endpointUrl = new URL(
-    `${environment.spendingApi}v1/automation/income`,
-    location.origin,
-  ).toString();
-
-  protected readonly headerName = 'X-Automation-Token';
-
-  /** Поле, которое есть только в ответе о записанном доходе. */
-  protected readonly successWord = 'currencyCode';
 
   private readonly words = viewChild(IncomeNotificationWordsComponent);
 
@@ -124,6 +115,10 @@ export class IncomeNotificationsSheet {
     this.createdDate.set(undefined);
     this.isBusy.set(false);
     this.load();
+  }
+
+  protected addShortcut(): void {
+    this.telegram.openLink(SHORTCUT_URL);
   }
 
   protected copy(text: string): void {

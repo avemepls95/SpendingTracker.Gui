@@ -53,6 +53,10 @@
   list-style: decimal;
 }
 
+.setup__steps--notes {
+  list-style: disc;
+}
+
 .setup__title {
   margin-top: var(--sp-5);
 }
@@ -63,35 +67,11 @@
   line-height: var(--lh-normal);
 }
 
-.setup__copy {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-
-  code {
-    word-break: break-all;
-  }
-}
-
-.setup__fields {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--sp-1) var(--sp-3);
-  margin: var(--sp-1) 0 0;
-
-  dd {
-    margin: 0;
-  }
+.setup__add {
+  margin: var(--sp-2) 0;
 }
 
 .setup code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: var(--fs-xs);
-}
-
-.setup__note {
-  margin-top: var(--sp-3);
-  font-size: var(--fs-xs);
-  color: var(--c-text-2);
-  line-height: var(--lh-normal);
 }

@@ -70,6 +70,7 @@ export interface TelegramWebApp {
   setBackgroundColor(color: string): void;
   setBottomBarColor?(color: string): void;
   disableVerticalSwipes?(): void;
+  openLink(url: string): void;
   onEvent(event: TelegramEventName, handler: () => void): void;
 }
 
