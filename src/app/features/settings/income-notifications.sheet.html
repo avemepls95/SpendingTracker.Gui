@@ -1,0 +1,110 @@
+<div class="sheet" appSwipeToClose (dismissed)="close()">
+  <div class="sheet__grabber" aria-hidden="true"></div>
+
+  <div class="sheet__header">
+    <h2 class="sheet__title">Доходы из уведомлений банка</h2>
+    <button type="button" class="icon-btn" aria-label="Закрыть" [disabled]="isBusy()" (click)="close()">
+      <app-icon name="close" />
+    </button>
+  </div>
+
+  <div class="sheet__body">
+    <p class="intro">
+      Команда на iPhone пересылает уведомление банка о зачислении, и доход
+      записывается сам. Сумму с валютой сервис берёт из текста уведомления,
+      описание задаётся в команде.
+    </p>
+
+    <section class="token">
+      <h3 class="section-title">Токен</h3>
+
+      @if (newToken(); as token) {
+        <div class="panel panel--bordered token__value">
+          <code class="token__code">{{ token }}</code>
+          <button
+            type="button"
+            class="btn btn--secondary"
+            [disabled]="isBusy()"
+            (click)="copy(token)"
+          >
+            <app-icon name="copy" />
+            Скопировать
+          </button>
+        </div>
+        <p class="token__note">Токен виден только сейчас. Вставьте его в команду.</p>
+      } @else if (createdDate(); as date) {
+        <p class="token__status">Токен создан {{ date }}</p>
+      }
+
+      @if (loadFailed()) {
+        <p class="token__status">Не удалось загрузить токен</p>
+        <button type="button" class="btn btn--secondary btn--block" (click)="load()">
+          Повторить
+        </button>
+      } @else if (createdDate() === null) {
+        <button type="button" class="btn btn--primary btn--block" [disabled]="isBusy()" (click)="create()">
+          Создать токен
+        </button>
+      } @else if (createdDate()) {
+        <div class="token__actions">
+          <button type="button" class="btn btn--secondary" [disabled]="isBusy()" (click)="create()">
+            Заменить токен
+          </button>
+          <button type="button" class="btn btn--danger" [disabled]="isBusy()" (click)="revoke()">
+            Отозвать токен
+          </button>
+        </div>
+      }
+    </section>
+
+    <section class="setup">
+      <h3 class="section-title">Как настроить команду</h3>
+      <ol class="setup__steps">
+        <li>Открыть Команды и создать команду.</li>
+        <li>
+          Добавить автоматизацию «Уведомление», выбрать приложение банка и
+          указать фразу из уведомления о зачислении, например «Зачисление
+          зарплаты».
+        </li>
+        <li>
+          Добавить действие «Форматировать дату» для даты уведомления: формат
+          ISO 8601, время включено.
+        </li>
+        <li>
+          Добавить действие «Получить содержимое URL»:
+          <ul class="setup__details">
+            <li>
+              адрес <code class="setup__url">{{ endpointUrl }}</code>
+              <button
+                type="button"
+                class="icon-btn"
+                aria-label="Скопировать адрес"
+                (click)="copy(endpointUrl)"
+              >
+                <app-icon name="copy" />
+              </button>
+            </li>
+            <li>метод POST;</li>
+            <li>заголовок <code>X-Automation-Token</code> с токеном;</li>
+            <li>
+              тело JSON: <code>title</code>, <code>subtitle</code> и
+              <code>body</code> из заголовка, подзаголовка и текста
+              уведомления, <code>description</code> с описанием дохода,
+              <code>date</code> с отформатированной датой.
+            </li>
+          </ul>
+        </li>
+        <li>
+          Добавить проверку: если текст ответа не содержит <code>currencyCode</code>,
+          показать уведомление «Доход не записан» с текстом ответа.
+        </li>
+        <li>Для каждого вида дохода завести отдельную команду со своим описанием.</li>
+        <li>Не пересылать команду другим: в ней лежит токен.</li>
+      </ol>
+      <p class="setup__note">
+        Если доход не записан, проверьте сообщения бота, прежде чем заводить его
+        вручную.
+      </p>
+    </section>
+  </div>
+</div>

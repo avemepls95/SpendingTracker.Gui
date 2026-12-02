@@ -84,6 +84,15 @@ export interface IncomeDto {
   readonly description: string;
 }
 
+export interface AutomationTokenInfoDto {
+  /** День создания токена в поясе владельца: dd.MM.yyyy. Нет поля - токена нет. */
+  readonly createdDate?: string | null;
+}
+
+export interface CreatedAutomationTokenDto {
+  readonly token: string;
+}
+
 /** Запись словаря разметки: нормализованное описание и что оно означает. */
 export interface MarkupDto {
   readonly id: string;

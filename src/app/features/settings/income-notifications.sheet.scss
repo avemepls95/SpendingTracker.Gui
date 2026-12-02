@@ -1,0 +1,79 @@
+.intro {
+  font-size: var(--fs-sm);
+  color: var(--c-text-2);
+  line-height: var(--lh-normal);
+}
+
+// ------------------------------------------------------------ токен
+
+.token {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.token__value {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+}
+
+// Токен копируют целиком, и перенос по любому символу не даёт строке
+// раздвинуть лист на узком экране.
+.token__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--fs-sm);
+  word-break: break-all;
+  user-select: all;
+}
+
+.token__note,
+.token__status {
+  font-size: var(--fs-sm);
+  color: var(--c-text-2);
+}
+
+.token__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+// ------------------------------------------------------------ инструкция
+
+.setup__steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding-left: var(--sp-5);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-normal);
+  list-style: decimal;
+}
+
+.setup__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin-top: var(--sp-1);
+  padding-left: var(--sp-4);
+  list-style: disc;
+}
+
+.setup__url {
+  word-break: break-all;
+}
+
+.setup code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--fs-xs);
+}
+
+.setup__note {
+  margin-top: var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--c-text-2);
+  line-height: var(--lh-normal);
+}

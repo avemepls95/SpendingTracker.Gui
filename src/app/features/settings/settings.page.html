@@ -86,6 +86,24 @@
     </div>
   </section>
 
+  <section>
+    <h2 class="section-title">Автоматизация</h2>
+    <div class="panel">
+      <button type="button" class="panel__row" (click)="openIncomeNotifications()">
+        <app-icon class="row__icon" name="banknote" />
+        <span class="row__main">
+          <span class="row__title">Доходы из уведомлений банка</span>
+          <span class="row__hint">
+            Команды iPhone записывают доход по уведомлению банка
+          </span>
+        </span>
+
+        <span class="row__value">{{ incomeNotificationsStatus() }}</span>
+        <app-icon class="row__chevron" name="chevron-right" />
+      </button>
+    </div>
+  </section>
+
   @if (isAdmin()) {
     <section>
       <h2 class="section-title">Администрирование</h2>

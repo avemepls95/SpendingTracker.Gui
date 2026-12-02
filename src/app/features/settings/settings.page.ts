@@ -6,6 +6,7 @@ import { CurrentUserStore } from '../../core/auth/current-user.store';
 import { TokenStorageService } from '../../core/auth/token-storage.service';
 import { TelegramService } from '../../core/telegram/telegram.service';
 import { SheetService } from '../../core/ui/sheet.service';
+import { AutomationTokenApiService } from '../../domain/api/automation-token-api.service';
 import { flagImageUrl } from '../../domain/currency/flag.util';
 import { Currency } from '../../domain/models/models';
 import { CurrenciesStore } from '../../domain/stores/currencies.store';
@@ -20,6 +21,7 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { HideOnErrorDirective } from '../../shared/util/hide-on-error.directive';
 import { MarkupGuideData, MarkupGuideSheet } from '../help/markup-guide.sheet';
 import { AiMarkupSheet } from './ai-markup.sheet';
+import { IncomeNotificationsSheet } from './income-notifications.sheet';
 
 @Component({
   selector: 'app-settings-page',
@@ -36,6 +38,7 @@ export class SettingsPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly storage = inject(TokenStorageService);
   private readonly currentUser = inject(CurrentUserStore);
+  private readonly automationTokenApi = inject(AutomationTokenApiService);
 
   protected readonly isSaving = this.settings.isSaving;
   protected readonly profile = this.storage.profile;
@@ -73,7 +76,20 @@ export class SettingsPage implements OnInit {
     return this.isAiMarkupBlocked() ? 'Нет лимита' : 'Включена';
   });
 
+  /** Есть ли токен для команд iPhone; null - ещё не загружено. */
+  private readonly hasAutomationToken = signal<boolean | null>(null);
+
+  protected readonly incomeNotificationsStatus = computed(() => {
+    const hasToken = this.hasAutomationToken();
+    if (hasToken === null) {
+      return '';
+    }
+
+    return hasToken ? 'Включено' : 'Выключено';
+  });
+
   async ngOnInit(): Promise<void> {
+    this.loadAutomationTokenStatus();
     await this.currentUser.ensureLoaded();
   }
 
@@ -104,6 +120,22 @@ export class SettingsPage implements OnInit {
   protected openAiMarkup(): void {
     this.sheets.openSheet<void, undefined>(AiMarkupSheet, undefined, {
       ariaLabel: 'Автоматическая разметка',
+    });
+  }
+
+  protected openIncomeNotifications(): void {
+    this.sheets
+      .openSheet<void, undefined>(IncomeNotificationsSheet, undefined, {
+        ariaLabel: 'Доходы из уведомлений банка',
+      })
+      .closed.subscribe(() => this.loadAutomationTokenStatus());
+  }
+
+  private loadAutomationTokenStatus(): void {
+    this.automationTokenApi.getTokenInfo().subscribe({
+      next: (info) => this.hasAutomationToken.set(info.createdDate !== null),
+      // Об отказе сервера сообщает перехватчик, строка остаётся без значения.
+      error: () => this.hasAutomationToken.set(null),
     });
   }
 
